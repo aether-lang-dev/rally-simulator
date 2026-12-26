@@ -1,3 +1,4 @@
+extern sin(x: float) -> float
 extern cos(x: float) -> float
 extern floor(x: float) -> float
 
@@ -14,7 +15,14 @@ const HALF_PERIOD = 1.15
 const PI = 3.141592653589793
 
 // The browser starts one tenth of a cycle into the first stroke.
-clock(seconds: float) -> float { return seconds+0.2*HALF_PERIOD }
+// Rubber chatter shifts the contact time by at most 2.5 ms. Use one
+// monotone phase for the linkage, sound, fallbacks and wet-glass shader.
+// The vibration dies at each reversal and starts at zero on reset.
+clock(seconds: float) -> float {
+    stroke = seconds+0.2*HALF_PERIOD
+    envelope = sin(stroke*PI/HALF_PERIOD)
+    return stroke+0.0025*envelope*envelope*sin(seconds*107.0)
+}
 
 angle(time: float) -> float {
     return 1.475-1.265*cos(time*PI/HALF_PERIOD)

@@ -40,19 +40,26 @@ rain(screen: Texture, origin: vec3, across: vec3, up: vec3, seconds: float, pivo
         if swept {
             crossing = acos((1.475-bearing)/1.265)/6.2831853
             phase = seconds/2.30
-            elapsed = 2.30*min(fract(phase-crossing),fract(phase+crossing))
+            outward = fract(phase-crossing)
+            inward = fract(phase+crossing)
+            elapsed = 2.30*min(outward,inward)
+            older = 2.30*(outward+inward)-elapsed
             fade = smoothstep(0.09,0.105,reach)*(1.0-smoothstep(0.65,0.66,reach))
             // Streaks follow the rubber at fixed radii. Fine and broad
             // bands break up the reflected light as the film drains.
             ridges = sin(reach*1130.0+2.1*sin(reach*217.0))+0.55*sin(reach*361.0)
             arc = smoothstep(0.26,1.45,ridges)
             smear = fade*arc*(0.22+0.78*exp(-1.65*elapsed))
-            film = fade*exp(-5.0*elapsed)
+            // Rivulets displaced by the return stroke sit slightly inboard.
+            oldRidges = sin(reach*1110.0+1.8*sin(reach*212.0))
+            residue = fade*smoothstep(0.24,0.99,oldRidges)*exp(-0.85*older)
+            smear = smear+0.38*residue
+            film = fade*exp(-5.0*elapsed)+0.22*residue
             shift = vec2(wx*0.0026,wy*0.0046*vertical)*(smear/reach)
             blur = vec2(-wy*0.0028,wx*0.0050*vertical)*((film+0.52*smear)/reach)
             nearSample = rgb(texture(screen,uv+shift+blur))
             farSample = rgb(texture(screen,uv+shift-blur))
-            veil = film*0.032+smear*0.102
+            veil = film*0.036+smear*0.105
             wetPixel = vec4(rgb(clearPixel)*0.30+(nearSample+farSample)*0.35+vec3(0.82,0.94,1.0)*veil,1.0)
         }
         if dropsOnly>0.5 {
@@ -109,10 +116,30 @@ rain(screen: Texture, origin: vec3, across: vec3, up: vec3, seconds: float, pivo
         v = fract(gy)-0.15-0.7*fract(noise*71.0)
         age = fract(seconds*0.93+noise*23.0)/0.93
         radius = 0.037+age*0.083
+        // A smaller bead runs down into its neighbour. Blend their
+        // squared distances through the neck and grow the joined lens.
+        originU = u
+        originV = v
+        merge = smoothstep(0.20,0.87,age)
+        if noise>0.61 {
+            radius = radius*(1.0+0.16*merge)
+        }
         r2 = (u*u+v*v*0.78)/(radius*radius)
+        if noise>0.61 {
+            offsetU = 0.045*(1.0-merge)
+            offsetV = 0.17*(1.0-merge)
+            du = u-offsetU
+            dv = v-offsetV
+            satellite = (du*du+dv*dv)/(0.38*radius*radius)
+            neck = 1.0-smoothstep(0.0,0.48,abs(r2-satellite))
+            pull = smoothstep(-0.38,0.38,r2-satellite)
+            r2 = min(r2,satellite)-0.10*neck
+            u = u-pull*offsetU
+            v = v-pull*offsetV
+        }
         if r2>1.0 { return wetPixel }
-        dx = x-u/36.0-0.10
-        dy = y-v/36.0-pivotY
+        dx = x-originU/36.0-0.10
+        dy = y-originV/36.0-pivotY
         radius2 = dx*dx+dy*dy
         if radius2>=0.0081 && radius2<=0.4356 {
             angle = atan2(dy,dx)
