@@ -126,7 +126,7 @@ The [five-camera comparison](port-ae3d/visual/README.md) pairs browser and Ae3D 
 
 OpenGL requests a zero swap interval and uses Ae3D's frame clock to limit presentation to 60 FPS. This avoids long waits observed on virgl. For display-synchronised presentation use `RALLY_VSYNC=1`. To try another limit use `AE3D_FRAME_CAP=45`, or set it to zero to disable the cap. Vulkan keeps its own presentation defaults.
 
-`RALLY_PROFILE=1 ./build/rally` reports FPS, physics ticks per second and time spent advancing the simulation per frame. Aether accumulates elapsed monotonic time in fractions of a 240 Hz tick. At 8 FPS a frame advances 30 ticks. This is a single-threaded fixed-step simulation. Input is sampled once per frame. A pause advances no ticks, and a gap longer than two seconds falls back to the engine delta to avoid simulating a long suspend.
+`RALLY_PROFILE=1 ./build/rally` reports FPS, physics ticks per second and time spent advancing the simulation per frame. On a normal launch the driving clock starts after the first two frames return. The profile reports scene preparation, time to the first update and the first two frames separately in milliseconds. Set `AE3D_START_TIMES=1` to break down engine initialization. Aether accumulates elapsed monotonic time in fractions of a 240 Hz tick. At 8 FPS a frame advances 30 ticks. This is a single-threaded fixed-step simulation. Input is sampled once per frame. A pause advances no ticks, and a gap longer than two seconds falls back to the engine delta to avoid simulating a long suspend.
 
 The build runs [native checks](port-ae3d/src/check.ae). Run `./smoke.sh` on a desktop or `xvfb-run -a ./smoke.sh` on a virtual display for five camera captures. The smoke test uses Pillow to check contrast, distinguish views and detect a black lower cockpit. Each bounded run must create a fresh PNG. For software Vulkan on Debian with Mesa, select the installed lavapipe driver explicitly if Xvfb lacks DRI3.
 
@@ -153,6 +153,10 @@ On High and above the asphalt shader also reflects the exterior camera image. It
 See [GAPS.md](GAPS.md) for dependency issues and [PROGRESS.md](port-ae3d/PROGRESS.md) for remaining work.
 
 ### Repeatable cockpit measurement
+
+Run `python3 port-ae3d/tools/profile_lap.py` from the repository root on Linux. Keep the game in the foreground and leave the controls untouched. The first run rotates through views 1, 3 and 2 every ten seconds until the car crosses the line. The second starts 4.6 m off centre and gives the pilot six seconds to return to the road. Both default to High. Raw logs go to `port-ae3d/build/profile-{lap,grass}.log`.
+
+Each sample records the preceding frame interval in milliseconds, physics ticks advanced, newly selected view, stage position and lateral offset in metres. The report attributes the interval to the previous view. It excludes both startup frames from driving percentiles and checks cumulative physics time to within one tick plus rounding. Peak memory samples Linux VmHWM every 100 ms and excludes dedicated GPU memory.
 
 Run `RALLY_BENCH=1 ./build/rally` with the window in the foreground. Each pass starts the car at the same point, advances four fixed ticks per rendered frame, discards the first 30 frames and times the next 60. The eight passes show the full cockpit, then omit one group at a time (glass, driver body, five interior meshes, instanced roadside scenery, rain streaks, screen-space reflections), then repeat the full scene. The rain pass hides drawing but keeps the weather simulation active. Compare both full passes to spot changes in host load. The game exits after the last sample. This is a rendering test. Use `RALLY_PROFILE=1` separately to measure wall-clock simulation rate.
 

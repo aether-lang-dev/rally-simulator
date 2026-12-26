@@ -147,3 +147,11 @@ Final check with `RALLY_QUALITY=2 AE3D_FRAMES=600 ./profile.sh` on virgl. The co
 The [matched comparison](visual/README.md) now covers the revised clearings and skyline, cockpit controls, gravel shoulders, rear spray, wiper timing and suspension studio. The original native captures remain in `31cf472`.
 
 With Aether 0.1025.0 and Ae3D 42be86e1 on virgl, two High runs of 360 frames measured 2 FPS in the first cockpit interval and 13 FPS in the first chase interval. The next eight intervals averaged 42.0 FPS in the cockpit and 40.4 FPS in chase. Physics held at 239–241 ticks/s. These short runs show a startup hitch and cover only the opening section of the stage.
+
+## Chromebook startup and full lap
+
+On virgl with High quality, the first two frames took 208 and 172 ms. The car now waits at reset through both swaps. Launch to the driving clock took 2.51 s, including 1.35 s in device and backend initialization. A separate pair of six-frame tests measured 2.10 s for that phase with a fresh Mesa cache and 1.13 s on reuse. The change prevents a jump in simulation time. The graphics startup cost remains.
+
+Running `python3 port-ae3d/tools/profile_lap.py` gave 71.29 s for one lap, 46.3 FPS overall, 239.993 Hz and 366.8 MiB peak resident memory. Frame intervals were 21.2 ms median, 27.5 ms at p95 and 36.2 ms at p99. The slowest frame was 94 ms behind the driver at 814 m. The lowest reported one-second rate was 34 FPS. Seven camera changes took up to 32.9 ms for the first frame in the new view.
+
+The six-second grass recovery started 4.6 m from centre and ended 0.91 m from centre at 41.8 FPS and 239.983 Hz. It tests a standing start on grass. A high-speed excursion could behave differently.
