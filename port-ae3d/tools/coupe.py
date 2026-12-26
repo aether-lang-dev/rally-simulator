@@ -167,28 +167,48 @@ def wheel_hardware():
 def wheels():
     tyre = Surface('tyre')
     alloy = Surface('alloy')
-    # Two recessed faces with ten tapered spokes and rolled lips.
+    brake = Surface('brake')
     for side in (-1,1):
-        for i in range(48):
-            def polar(step, radius, depth):
-                return tyre_point(side*depth,step/2,radius)
-            j = i+side
-            for r0,r1,z0,z1 in ((.32,.302,.12,.135),(.302,.221,.135,.135),(.221,.209,.135,.128)):
-                tyre.quad(polar(i,r0,z0),polar(j,r0,z0),polar(j,r1,z1),polar(i,r1,z1))
-            for r0,r1,z0,z1 in ((.213,.193,.133,.137),(.193,.190,.137,.108),(.055,.001,.127,.127)):
-                alloy.quad(polar(i,r0,z0),polar(j,r0,z0),polar(j,r1,z1),polar(i,r1,z1))
+        def polar(step, radius, depth):
+            return tyre_point(side*depth,step/2,radius)
+
+        def turn(mesh, profile):
+            for (r,z),(rr,zz) in zip(profile,profile[1:]):
+                for i in range(48):
+                    j = i+side
+                    mesh.quad(polar(i,r,z),polar(j,r,z),polar(j,rr,zz),polar(i,rr,zz))
+
+        # The tyre ends at the bead so the rotor shows between the spokes.
+        turn(tyre, [(.32,0),(.32,.101),(.316,.116),(.307,.126),(.287,.135),
+                    (.27,.137),(.265,.139),(.26,.137),(.224,.134),(.208,.126),
+                    (.19,.115),(.19,0)])
+        turn(alloy, [(.214,.125),(.211,.136),(.202,.14),(.193,.138),(.19,.128),
+                     (.19,.103),(.183,.097)])
+        turn(brake, [(.16,.038),(.16,.059),(.155,.063),(.088,.063),(.08,.072),
+                     (.053,.072),(.048,.118),(0,.118)])
+        turn(alloy, [(.061,.087),(.061,.113),(.055,.119),(.03,.119),
+                     (.026,.113),(.026,.123),(.021,.127),(0,.127)])
         for i in range(10):
             a = i*4.8
-            alloy.quad(polar(a-.45,.196,.121),polar(a+.45,.196,.121),
-                       polar(a+1.2,.045,.127),polar(a-1.2,.045,.127),reverse=side<0)
-    alloy.write()
-    for k in range(48):
-        i = k/2
-        tyre.quad(tyre_point(-.12,i),tyre_point(-.12,i+.5),tyre_point(.12,i+.5),tyre_point(.12,i))
-        for s in (-1,1):
-            x = .12*s
-            tyre.quad(tyre_point(x,i),tyre_point(x,i+s*.5),tyre_point(x,i+s*.5,.002),tyre_point(x,i,.002))
-    tyre.write()
+            # Shoulder, recessed spoke face and raised rim end.
+            for (r,w,d),(rr,ww,dd) in zip(
+                    [(.048,1.16,.11),(.085,.67,.106),(.178,.46,.133)],
+                    [(.085,.67,.106),(.178,.46,.133),(.198,.61,.126)]):
+                alloy.quad(polar(a-ww,rr,dd),polar(a+ww,rr,dd),
+                           polar(a+w,r,d),polar(a-w,r,d),reverse=side<0)
+                for edge in (-1,1):
+                    alloy.quad(polar(a+edge*w,r,d),polar(a+edge*ww,rr,dd),
+                               polar(a+edge*ww,rr,dd-.019),polar(a+edge*w,r,d-.019),
+                               reverse=edge*side<0)
+        for i in range(5):
+            _,y,z = polar(i*9.6,.043,0)
+            def lug(k, depth):
+                return side*depth,y+.008*cos(k*pi/3),z+.008*sin(k*pi/3)
+            for k in range(6):
+                brake.quad(lug(k,.118),lug(k+1,.118),lug(k+1,.13),lug(k,.13),reverse=side<0)
+                brake.quad(lug(k,.13),lug(k+1,.13),lug(0,.13),lug(0,.13),reverse=side<0)
+    for part in (tyre, alloy, brake):
+        part.write()
     suede, stripe = Surface('rim'), Surface('stripe')
     for i in range(100):
         rim = stripe if i in (24,25) else suede

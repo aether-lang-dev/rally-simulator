@@ -830,6 +830,7 @@ main() {
                 hub = group("Wheel") {
                     model("art/tyre.obj") { matte(0.024,0.025,0.03) }
                     model("art/alloy.obj") { glossy(0.66,0.63,0.56) }
+                    model("art/brake.obj") { glossy(0.18,0.21,0.23) }
                 }
                 r.wheel[i] = hub.model
             }
