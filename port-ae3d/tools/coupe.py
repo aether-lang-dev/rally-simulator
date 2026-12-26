@@ -199,6 +199,46 @@ def wheels():
     wheel_hardware()
 
 
+def rear_parts():
+    # Sweep rounded rectangles along Z. Keep the brake lens separate so
+    # the scene can vary its emission without lighting up the surround.
+    def rounded(name, width, height, depth, radius):
+        mesh = Surface(name)
+        def ring(z, inset):
+            points = []
+            for j in range(4):
+                x = (width/2-radius)*(1 if j in (0,3) else -1)
+                y = (height/2-radius)*(1 if j < 2 else -1)
+                for k in range(5):
+                    a = (j+k/4)*pi/2
+                    points.append((x+(radius-inset)*cos(a),y+(radius-inset)*sin(a),z))
+            return points
+        rings = [ring(-depth/2,0), ring(depth*.25,0), ring(depth/2,radius*.32)]
+        for i in range(20):
+            for a,b in zip(rings,rings[1:]):
+                mesh.quad(a[i-1],a[i],b[i],b[i-1])
+            mesh.quad((0,0,depth/2),rings[-1][i-1],rings[-1][i],(0,0,depth/2))
+        mesh.write()
+
+    rounded('taillight',.21,.125,.05,.026)
+    rounded('gasket',.235,.15,.03,.038)
+    rounded('bumper',1.36,.16,.12,.042)
+    tow, tip = Surface('tow'), Surface('exhaust')
+    for i in range(32):
+        def point(step,r,z):
+            a = step*pi/16
+            return r*cos(a),r*sin(a),z
+        for radius,depth,next_r,next_z in [(.046,-.18,.046,0),(.046,0,.036,0),(.036,0,.036,-.16)]:
+            tip.quad(point(i,radius,depth),point(i+1,radius,depth),
+                     point(i+1,next_r,next_z),point(i,next_r,next_z))
+        def loop(step,j):
+            return point(step,.04+.011*cos(j*pi/4),.011*sin(j*pi/4))
+        for j in range(8):
+            tow.quad(loop(i,j),loop(i+1,j),loop(i+1,j+1),loop(i,j+1))
+    tow.write()
+    tip.write()
+
+
 def spring():
     # One unit high, centred on Y. Only the pitch stretches with travel.
     coil = Surface('spring')
@@ -213,6 +253,7 @@ def spring():
 
 
 if __name__ == '__main__':
+    rear_parts()
     spring()
     shell()
     wheels()

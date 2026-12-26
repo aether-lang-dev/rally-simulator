@@ -77,7 +77,7 @@ struct Rally {
     pull: float
     steering: *Model
     wheel: ptr[4]
-    lamps: ptr[6]
+    lamps: ptr[2]
     mirrors: ptr[2]
     view: int
     auto_drive: bool
@@ -322,7 +322,7 @@ update(state: ptr, go: *GameObject, delta: float) {
     core.model_set_rotation(r.body,pose)
     brightness = 0.17
     if car.brake > 0.04 && car.vx >= -0.5 { brightness = 3.5 }
-    for i in 0..6 {
+    for i in 0..2 {
         core.model_set_emissive(r.lamps[i] as *Model,1.0,0.014,0.003,brightness)
     }
     core.model_set_rotation(r.blade,core.quat_rotate(wiper.angle(wiper.clock(r.time)),core.vec3(0.0,0.0,1.0)))
@@ -604,14 +604,20 @@ main() {
                     }
                 }
                 cube(1.0) { position(0.0,1.545,1.12) rotate(-6.0,0.0,0.0) scale3(1.22,0.032,0.25) glossy(0.03,0.085,0.105) }
-                cube(1.0) { position(0.0,0.405,1.795) scale3(1.36,0.16,0.12) matte(0.025,0.03,0.04) }
+                model("art/bumper.obj") { position(0.0,0.405,1.795) matte(0.025,0.03,0.04) }
                 cube(1.0) { position(0.0,0.29,1.68) scale3(1.06,0.11,0.30) matte(0.025,0.03,0.04) }
                 cube(1.0) { position(0.0,0.65,1.81) scale3(0.34,0.18,0.025) matte(0.96,0.94,0.86) }
                 cube(1.0) { position(0.0,0.58,1.826) scale3(0.29,0.016,0.005) matte(0.95,0.18,0.01) }
-                group("Exhaust outlet") {
-                    position(0.42,0.327,1.89)
-                    sphere(1.0,24,12) { scale3(0.068,0.068,0.075) glossy(0.50,0.51,0.52) }
-                    sphere(1.0,24,12) { position(0.0,0.0,0.047) scale3(0.055,0.055,0.040) matte(0.003,0.003,0.003) }
+                model("art/exhaust.obj") { position(0.40,0.335,1.905) glossy(0.58,0.61,0.63) }
+                cube(1.0) { position(0.40,0.335,1.875) scale3(0.074,0.074,0.005) matte(0.002,0.002,0.003) }
+                model("art/tow.obj") { position(-0.42,0.40,1.875) glossy(0.61,0.036,0.012) }
+                cube(1.0) { position(-0.42,0.40,1.852) scale3(0.022,0.022,0.052) matte(0.22,0.012,0.004) }
+                group("Parked rear wiper") {
+                    position(0.0,1.00,1.434)
+                    rotate(-48.5,0.0,0.0)
+                    sphere(0.023,12,8) { matte(0.017,0.021,0.024) }
+                    cube(1.0) { position(0.05,0.104,0.02) rotate(0.0,0.0,-26.0) scale3(0.018,0.24,0.015) matte(0.024,0.026,0.03) }
+                    cube(1.0) { position(0.10,0.209,0.016) rotate(0.0,0.0,10.0) scale3(0.42,0.018,0.016) matte(0.01,0.012,0.014) }
                 }
                 for i in 0..5 {
                     cube(1.0) { position((i-2) as float*0.16,0.26,1.74) scale3(0.012,0.11,0.26) matte(0.02,0.02,0.02) }
@@ -625,17 +631,11 @@ main() {
                     cube(1.0) { position(side*0.48,1.44,1.07) rotate(-37.0,0.0,0.0) scale3(0.04,0.25,0.084) matte(0.03,0.04,0.055) }
                     cube(1.0) { position(side*0.21,1.497,0.27) scale3(0.18,0.008,1.33) glossy(0.76,0.76,0.74) }
                     cube(1.0) { position(side*0.35,1.497,0.27) scale3(0.06,0.008,1.33) glossy(0.86,0.20,0.015) }
-                    cube(1.0) { position(side*0.54,0.66,1.8) scale3(0.393,0.165,0.046) glossy(0.23,0.004,0.006) }
-                    for j in 0..3 {
-                        lamp = cube(1.0) {
-                            position(side*0.54,0.61+j as float*0.05,1.825)
-                            scale3(0.38,0.049,0.016)
-                            matte(0.19,0.003,0.001)
-                        }
-                        r.lamps[3*i+j] = lamp.model
-                    }
+                    model("art/gasket.obj") { position(side*0.645,0.728,1.797) matte(0.027,0.023,0.026) }
+                    lamp = model("art/taillight.obj") { position(side*0.645,0.728,1.815) glossy(0.43,0.009,0.005) }
+                    r.lamps[i] = lamp.model
                     cube(1.0) { position(side*0.54,0.55,-1.8) scale3(0.42,0.12,0.035) material() { emissive(1.0,0.92,0.72,2.0) } }
-                    cube(1.0) { position(side*0.76,0.23,1.72) scale3(0.26,0.32,0.025) matte(0.65,0.087,0.02) }
+                    cube(1.0) { position(side*0.775,0.235,1.80) scale3(0.235,0.27,0.012) matte(0.19,0.032,0.017) }
 
                     // Rise from the window sill into the inboard end of the housing.
                     cube(1.0) { position(side*0.719,0.944,-0.61) scale3(0.074,0.074,0.139) matte(0.027,0.031,0.035) }
