@@ -45,8 +45,18 @@ helmet(p: vec3, pose: vec3, shift: vec3) -> vec3 {
                            cos(pose.y)*z-sin(pose.y)*x)
 }
 
+// The elbow plane fixes twist about each bone. Rotate the normals
+// through the same rest and posed frames as the cloth.
 @quotable
-sleeve(p: vec3, code: vec2, leftElbow: vec3, rightElbow: vec3, leftWrist: vec3, rightWrist: vec3) -> vec3 {
+boneFrame(v: vec3, axis: vec3, plane: vec3, toAxis: vec3, toPlane: vec3) -> vec3 {
+    a = normalize(axis)
+    b = normalize(toAxis)
+    return toPlane*dot(v,plane)+b*dot(v,a)+cross(toPlane,b)*dot(v,cross(plane,a))
+}
+
+@quotable
+sleeve(p: vec3, code: vec2, leftElbow: vec3, rightElbow: vec3, leftWrist: vec3, rightWrist: vec3, shift: vec3, direction: float) -> vec3 {
+    side = -1.0
     arm = code.x
     shoulder = vec3(-0.59,0.945,0.225)
     e = vec3(-0.62070,0.84007,-0.003)
@@ -54,6 +64,7 @@ sleeve(p: vec3, code: vec2, leftElbow: vec3, rightElbow: vec3, leftWrist: vec3, 
     elbow = leftElbow
     wrist = leftWrist
     if code.x >= 256.0 {
+        side = 1.0
         arm = arm-256.0
         shoulder = vec3(-0.18,0.945,0.225)
         e = vec3(-0.14427,0.83229,0.00149)
@@ -61,13 +72,17 @@ sleeve(p: vec3, code: vec2, leftElbow: vec3, rightElbow: vec3, leftWrist: vec3, 
         elbow = rightElbow
         wrist = rightWrist
     }
-    if arm == 0.0 { return p }
+    motion = vec3(shift.x*0.48,shift.y*0.35,shift.z*0.52+side*shift.x*0.24)
+    pivot = shoulder+motion
+    torso = p+motion*(direction*smoothstep(0.70,0.94,p.y))
+    if arm == 0.0 { return torso }
     arm = arm/255.0
     fore = min(arm,code.y/255.0)
-    upper = shoulder+alignBone(p-shoulder,e-shoulder,elbow-shoulder)
-    // Anchor the cuff at the wrist even at full lock.
-    lower = wrist+alignBone(p-w,w-e,wrist-elbow)
-    return p*(1.0-arm)+upper*(arm-fore)+lower*fore
+    rest = normalize(cross(e-shoulder,w-e))
+    pose = normalize(cross(elbow-pivot,wrist-elbow))
+    upper = pivot*direction+boneFrame(p-shoulder*direction,e-shoulder,rest,elbow-pivot,pose)
+    lower = wrist*direction+boneFrame(p-w*direction,w-e,rest,wrist-elbow,pose)
+    return torso*(1.0-arm)+upper*(arm-fore)+lower*fore
 }
 
 // Approximate projected window area with a softened cosine and the
@@ -145,7 +160,8 @@ lighting() -> Shader {
                 if hideHead != 0 { mask = code.y/255.0 }
                 p = mix_v3(p,helmet(p,headPose,headShift),code.y/255.0)
             } else {
-                p = sleeve(p,code,elbowL,elbowR,wristL,wristR)
+                localNormal = sleeve(v.normal,code,elbowL,elbowR,wristL,wristR,headShift,0.0)
+                p = sleeve(p,code,elbowL,elbowR,wristL,wristR,headShift,1.0)
             }
             coords = fract_v2(v.uv)
         }

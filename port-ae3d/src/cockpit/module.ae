@@ -34,7 +34,7 @@ extern sqrt(x: float) -> float
 
 // Solve once per hand. The glove stays parented to the wheel while the
 // sleeve uses car-space joints and the cuff receives a glove-space axis.
-pose_hand(driver: *Model, glove: *Model, hand: int, steer: float) {
+pose_hand(driver: *Model, glove: *Model, hand: int, steer: float, shift: Vec3) {
     side = -1.0
     angle = core.PI-0.42
     shoulder = core.vec3(-0.59,0.945,0.225)
@@ -43,6 +43,8 @@ pose_hand(driver: *Model, glove: *Model, hand: int, steer: float) {
         angle = 0.35
         shoulder.x = -0.18
     }
+    // Match the loaded shoulder pivot in cabinshader.sleeve.
+    shoulder = core.v3_add(shoulder,core.vec3(shift.x*0.48,shift.y*0.35,shift.z*0.52+side*shift.x*0.24))
     z = core.vec3(0.0,0.0,1.0)
     y = core.vec3(0.0,1.0,0.0)
     base = core.quat_mul(core.quat_rotate(-0.36,core.vec3(1.0,0.0,0.0)),core.quat_rotate(angle+steer,z))
@@ -60,7 +62,7 @@ pose_hand(driver: *Model, glove: *Model, hand: int, steer: float) {
         dir = core.v3_normalize(reach)
         d = core.clampf(core.v3_len(reach),0.001,0.54886)
         along = (0.25286*0.25286-0.09+d*d)/(2.0*d)
-        pole = core.vec3(side*0.42,-0.91,0.0)
+        pole = core.vec3(side*0.42+shift.x*4.0,-0.91,0.0)
         bend = core.v3_normalize(core.v3_sub(pole,core.v3_mul(dir,core.v3_dot(dir,pole))))
         lift = sqrt(core.clampf(0.25286*0.25286-along*along,0.0,1.0))
         elbow = core.v3_add(shoulder,core.v3_add(core.v3_mul(dir,along),core.v3_mul(bend,lift)))

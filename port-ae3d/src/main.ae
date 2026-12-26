@@ -341,10 +341,11 @@ update(state: ptr, go: *GameObject, delta: float) {
     }
     if r.posed {
         cockpit.sync_basis(r.driver,"bodyBasis")
-        cockpit.joint_input(r.driver,"headPose",core.vec3(r.motion.nod,r.motion.look-0.06,r.motion.lean))
-        cockpit.joint_input(r.driver,"headShift",core.vec3(r.motion.x*1.6,r.motion.y*1.6,0.0))
+        cockpit.joint_input(r.driver,"headPose",core.vec3(r.motion.nod+r.motion.jitter*0.055,r.motion.look-0.06,r.motion.lean+r.motion.jitter*0.04))
+        shift = core.vec3(r.motion.x*1.6,r.motion.y*1.6,r.motion.surge)
+        cockpit.joint_input(r.driver,"headShift",shift)
         for i in 0..2 {
-            cockpit.pose_hand(r.driver,r.glove[i] as *Model,i,wheel_angle)
+            cockpit.pose_hand(r.driver,r.glove[i] as *Model,i,wheel_angle,shift)
         }
     }
     for i in 0..4 {

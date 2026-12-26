@@ -14,6 +14,7 @@ struct Mount {
     vx: float
     vy: float
     look: float
+    surge: float
     nod: float
     lean: float
     jitter: float
@@ -37,11 +38,14 @@ step(m: *Mount, c: *Vehicle, dt: float, seconds: float) {
         m.vy = m.vy+(-vertical*7.0-m.y*520.0-m.vy*24.0)*h
         m.x = m.x+m.vx*h
         m.y = m.y+m.vy*h
+        // The harness arrests forward travel. Neck and shoulder load
+        // follow the car with a short delay, including during braking.
+        m.surge = m.surge+(stage.clamp(c.ax*0.002,-0.025,0.015)-m.surge)*h*10.0
+        m.lean = m.lean+(stage.clamp(-lateral*0.012,-0.12,0.12)-m.lean)*h*12.0
+        m.nod = m.nod+(stage.clamp(-c.ax*0.008,-0.08,0.10)-m.nod)*h*14.0
         remaining = remaining-h
     }
     gain = stage.clamp(fabs(c.vx)/18.0,0.0,1.0)*(1.0+0.7*stage.smooth(2.4,3.2,fabs(c.lat)))
     m.jitter = gain*(stage.noise(seconds*13.0,71.0)-0.5)
     m.vibration = gain*0.04*(stage.noise(seconds*10.0,81.0)-0.5)
-    m.lean = stage.clamp(-lateral*0.012,-0.12,0.12)+m.jitter*0.04
-    m.nod = stage.clamp(-c.ax*0.008,-0.08,0.10)+m.jitter*0.055
 }

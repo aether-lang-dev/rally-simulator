@@ -47,7 +47,7 @@ stage_hooks() -> *LitHooks {
                     if hideHead != 0 { target = vec3(-0.385,1.10,0.22) }
                     p = mix_v3(p,target,code.y/255.0)
                 } else {
-                    p = sleeve(p,code,elbowL,elbowR,wristL,wristR)
+                    p = sleeve(p,code,elbowL,elbowR,wristL,wristR,headShift,1.0)
                 }
                 moved = moved+mul_m3(bodyBasis,p-v.local)
                 coords = fract_v2(atlas)
