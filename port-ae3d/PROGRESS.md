@@ -155,3 +155,9 @@ On virgl with High quality, the first two frames took 208 and 172 ms. The car no
 Running `python3 port-ae3d/tools/profile_lap.py` gave 71.29 s for one lap, 46.3 FPS overall, 239.993 Hz and 366.8 MiB peak resident memory. Frame intervals were 21.2 ms median, 27.5 ms at p95 and 36.2 ms at p99. The slowest frame was 94 ms behind the driver at 814 m. The lowest reported one-second rate was 34 FPS. Seven camera changes took up to 32.9 ms for the first frame in the new view.
 
 The six-second grass recovery started 4.6 m from centre and ended 0.91 m from centre at 41.8 FPS and 239.983 Hz. It tests a standing start on grass. A high-speed excursion could behave differently.
+
+## Exterior fidelity
+
+Compare the [mirror mount](visual/native-2-2400.png), [tail](visual/native-3-5760.png) and [wheels](visual/native-4-0.png) with the previous captures at `96a83c3`. The browser reference frames are unchanged.
+
+After an interrupted trial, a complete High lap on Chromebook virgl took 71.29 s at 49.0 FPS and 239.987 Hz. The previous run averaged 46.3 FPS. Host load varies, so these runs alone cannot establish a speedup. Median, p95 and p99 frame intervals were 20.0, 27.0 and 30.6 ms. The worst was 88.5 ms in chase at 932 m. Peak RSS was 371.2 MiB. The grass run recovered from 4.60 m off centre to 0.95 m in 6.02 s.
