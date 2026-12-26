@@ -82,16 +82,17 @@ def cockpit(name, faces, fields, spacing):
     pos = fields['position']
     uv = fields.get('uv', np.zeros((len(pos), 2)))
     normal = fields.get('aN', fields.get('aNR'))[:, :3]
-    keys = np.column_stack((np.floor(pos/spacing), np.floor(uv*(32 if name in ('glove', 'gauntlet') else 16))))
     if name == 'gauntlet':
-        # Don't weld opposing finger surfaces or cuff and palm weights.
-        keys = np.column_stack((keys, np.floor(normal*2), np.rint(fields['aW'][:,0]*16)))
-    if name in ('body', 'posed'):
-        # The camera sits inches from the visor. Preserve its separate
-        # layers, which would otherwise merge with the helmet shell.
-        head = fields['aW'][:,2] > .5
-        keys[head,0] = np.arange(head.sum()) + 10000
-    _, keep, remap = np.unique(keys, axis=0, return_index=True, return_inverse=True)
+        # Welding the near-camera fingers opens pinholes at the knuckles.
+        # Both hands share this mesh, with only the left instance mirrored.
+        keep = remap = np.arange(len(pos))
+    else:
+        keys = np.column_stack((np.floor(pos/spacing), np.floor(uv*(32 if name == 'glove' else 16))))
+        if name in ('body', 'posed'):
+            # Preserve the separate layers of the visor and helmet shell.
+            head = fields['aW'][:,2] > .5
+            keys[head,0] = np.arange(head.sum()) + 10000
+        _, keep, remap = np.unique(keys, axis=0, return_index=True, return_inverse=True)
     triangles = remap.ravel()[faces]
     a,b,c = triangles.T
     triangles = triangles[(a!=b) & (b!=c) & (a!=c)]
@@ -248,7 +249,7 @@ if __name__ == '__main__':
             spacing = dict(body=.017, glove=.007, dash=.022, cage=.009, seat=.026, seal=.004, shell=.038)
             cockpit(name, indices, fields, spacing[name])
             if name == 'glove':
-                cockpit('gauntlet', indices, fields, .0028)
+                cockpit('gauntlet', indices, fields, None)
             if name == 'body':
                 cockpit('posed', indices, fields, spacing[name])
     plants = {item[0]['name']: item for item in decode('plants')}
