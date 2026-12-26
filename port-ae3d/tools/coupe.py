@@ -28,35 +28,55 @@ def section(z, side):
     # Cross-section from centre stripe to sill, over each wheel arch.
     arch = min(abs(z+1.18), abs(z-1.34))
     bottom = .335+sqrt(max(0,.16-arch*arch)) if arch <= .40001 else .25
-    roof = .925+.02*z-.36*max(0,-z-.95)-.49*max(0,z-1.45)
-    edge = side*(.855+.066*exp(-10*arch*arch)-.21*max(0,abs(z)-1.48))
+    # Roll the deck down over the tail panel and pull the corners inward.
+    tail = max(0, z-1.62)/.18
+    bend = 1-sqrt(max(0, 1-tail*tail))
+    roof = .925+.02*z-.36*max(0,-z-.95)-.158*bend
+    edge = side*(.855+.066*exp(-10*arch*arch)-.21*max(0,abs(z)-1.48)-.061*bend)
     return [(side*x,roof,z) for x in (0,.12,.30,.32,.38)] + [
-        (edge*.86,roof-.02,z), (edge*.98,roof-.08,z), (edge,bottom,z), (0,bottom,z)]
+        (edge*.78,roof-.004,z), (edge*.90,roof-.018,z),
+        (edge*.96,roof-.043,z), (edge*.983,roof-.074,z),
+        (edge*.991,roof-.109,z), (edge,bottom,z), (0,bottom,z)]
 
 
 def shell():
     paint, ivory, orange = map(Surface, ('paint','ivory','orange'))
-    stations = [-1.8,-1.74,-1.64,-1.58,-.78,-.74,.90,.94,1.74,1.77,1.8]
+    stations = [-1.8,-1.74,-1.64,-1.58,-.78,-.74,.90,.94,1.74]
+    stations.extend(1.62+.18*sin(i*pi/20) for i in range(1,11))
     for axle in (-1.18,1.34):
-        stations.extend(axle+.4*cos(i*pi/16) for i in range(1,16))
+        stations.extend(axle+.4*cos(i*pi/24) for i in range(1,24))
     stations.sort()
-    strip = [paint,ivory,paint,orange,paint,paint,paint,paint]
+    strip = [paint,ivory,paint,orange]+[paint]*7
     for side in (-1,1):
         for start,end in zip(stations,stations[1:]):
             a,b = section(start,side),section(end,side)
             for j,material in enumerate(strip):
-                if j == 6 and -.74 < end < .95:
+                if j == 9 and -.74 < end < .95:
                     material = ivory
                 material.quad(a[j],b[j],b[j+1],a[j+1],reverse=side<0)
         for end in (-1,1):
             a = section(end*1.8,side)
-            for j in range(7):
-                strip[j].quad(a[j],(a[j][0],a[7][1],a[j][2]),
-                              (a[j+1][0],a[7][1],a[j][2]),a[j+1],reverse=side*end<0)
+            base = a[-1][1]
+            for j in range(len(a)-2):
+                strip[j].quad(a[j],(a[j][0],base,a[j][2]),
+                              (a[j+1][0],base,a[j][2]),a[j+1],reverse=side*end<0)
+    # Crown the roof and taper the backlight towards the wing.
+    rear = Surface('backlight')
+    def pane(u, v):
+        return (u*(.686-.116*v), .932+.516*v, 1.47-.583*v+.022*(1-u*u))
+    for i in range(16):
+        u = i/8-1
+        rear.quad(pane(u,0),pane(u+.125,0),pane(u+.125,1),pane(u,1))
+        for j in range(2):
+            def roof(x,k):
+                return (x*.616,1.445+.052*(1-x*x),-.39+1.30*k)
+            paint.quad(roof(u,j/2),roof(u,(j+1)/2),
+                       roof(u+.125,(j+1)/2),roof(u+.125,j/2))
+    rear.write()
     glass = Surface('windows')
     for side in (-1,1):
-        glass.quad((side*.696,.906,-.965),(side*.663,1.434,-.376),
-                   (side*.663,1.434,.925),(side*.696,.906,1.42),reverse=side<0)
+        glass.quad((side*.696,.906,-.965),(side*.602,1.434,-.376),
+                   (side*.586,1.434,.904),(side*.696,.906,1.42),reverse=side<0)
     glass.quad((-.69,.905,-.967),(-.661,1.433,-.375),
                (.661,1.433,-.375),(.69,.905,-.967))
     glass.write()
