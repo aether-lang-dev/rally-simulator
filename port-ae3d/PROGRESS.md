@@ -161,3 +161,9 @@ The six-second grass recovery started 4.6 m from centre and ended 0.91 m from ce
 Compare the [mirror mount](visual/native-2-2400.png), [tail](visual/native-3-5760.png) and [wheels](visual/native-4-0.png) with the previous captures at `96a83c3`. The browser reference frames are unchanged.
 
 After an interrupted trial, a complete High lap on Chromebook virgl took 71.29 s at 49.0 FPS and 239.987 Hz. The previous run averaged 46.3 FPS. Host load varies, so these runs alone cannot establish a speedup. Median, p95 and p99 frame intervals were 20.0, 27.0 and 30.6 ms. The worst was 88.5 ms in chase at 932 m. Peak RSS was 371.2 MiB. The grass run recovered from 4.60 m off centre to 0.95 m in 6.02 s.
+
+## Driver and windscreen
+
+The [steering captures](visual/README.md#steering-checks) show both extremes of the reference lap. The generated rim and palm centres now share the original 168 mm radius. Keeping the source glove topology removes small holes at the knuckles. The driver responds to braking and lateral load, with shoulder position shared between the arm solver and sleeve shader. Both strokes leave a fading film and the projected rain shader blends nearby beads within a cell. This is a visual approximation of coalescence.
+
+A High lap on virgl took 71.31 s at 46.7 FPS and 239.991 Hz, with 405.3 MiB peak RSS. The preceding exterior run recorded 49.0 FPS and 371.2 MiB. These figures include all changes and variation in host load. Frame times were 21.0 ms median, 28.3 ms at p95 and 32.3 ms at p99. One frame took 146.9 ms in view 2 at 465 m. The lowest one-second interval was 33 FPS on the lap and 29 FPS during grass recovery. The pilot returned from 4.60 m off centre to 0.93 m in 6.01 s.

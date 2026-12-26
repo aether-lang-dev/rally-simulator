@@ -4,15 +4,19 @@ Open [index.html](index.html) locally in a browser. Select a camera and drag the
 
 ## What changed since the first comparison
 
-The original native captures are in commit `31cf472`. For the previous bodywork, see the native images at `96a83c3`. The browser images are unchanged.
+The original native captures are in commit `31cf472`. For the previous bodywork, see the native images at `96a83c3`. The previous cockpit is at `1f26871`. The browser images are unchanged.
 
 The [coupe generator](../tools/coupe.py) builds the curved tail, rear glass, rounded lamps and wheel hardware. The [OpenGL finish](../src/surfaces/module.ae) uses a procedural sky and treeline for reflections. It approximates the environment, so individual trees in the paint will differ from the actual roadside. The rear wiper is parked.
 
 1. [Forest placement](../src/forest/module.ae) now opens up at bends. Compare the wire fence and layers of hills. The native meadow is smoother and the haze is paler.
-2. The camera behind the driver now looks farther down at the switches, vent and cables. The gloves still have less fabric detail.
+2. The camera behind the driver now looks farther down at the switches, vent and cables. The wheel and grip now share the original 168 mm radius. Compare the cuff seams, shift lights and dashboard stitching.
 3. [Road and shoulder shaders](../src/surfaces/module.ae) break up the asphalt edge with gravel and vary the highlights across wet patches. The two renderers still distribute reflections differently.
-4. Look for the rear demister, exhaust rim and broader spray. The blade now starts 0.23 seconds into its 2.3-second cycle. The last pair isolates the shape of the sweep and the water left behind.
+4. Look for the rear demister, exhaust rim and broader spray. The blade now starts 0.23 seconds into its 2.3-second cycle. The last pair isolates traces from both strokes and the merging droplets.
 5. The initial studio elevation is now 0.10 radians. The rear springs are teal, the console is hidden and the OpenGL floor grid fades into the backdrop.
+
+## Steering checks
+
+The two largest opposing steering angles in the first 17,100 autopilot ticks occur at [tick 8,372](steer-8372.png) and [tick 14,526](steer-14526.png). These native close-ups check the wrists and sleeves during the sharpest turns in the replay. Manual driving can turn the wheel farther. Reproduce them with view 1 and the corresponding tick count below.
 
 ## What matches
 
