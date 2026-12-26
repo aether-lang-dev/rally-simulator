@@ -595,7 +595,17 @@ main() {
             trim = group("Exterior fittings") {
                 cube(1.0) { position(0.0,1.445,0.26) scale3(1.23,0.041,1.30) glossy(0.03,0.085,0.105) }
                 cube(1.0) { position(0.0,1.426,0.27) scale3(1.31,0.02,1.32) matte(0.04,0.045,0.05) }
-                model("art/backlight.obj") { glossy(0.044,0.063,0.075) }
+                backlight = model("art/backlight.obj") { glossy(0.044,0.063,0.075) }
+                if simple_gl {
+                    finish = surfaces.lacquer()
+                    for panel in 0..3 {
+                        surface = r.outside[panel] as *Model
+                        core.model_set_shader(surface,finish)
+                        core.model_set_uniform_float(surface,"rearGlass",0.0)
+                    }
+                    core.model_set_shader(backlight.model as *Model,finish)
+                    core.model_set_uniform_float(backlight.model as *Model,"rearGlass",1.0)
+                }
                 group("Rear demister") {
                     position(0.0,1.19,1.203)
                     rotate(-48.5,0.0,0.0)
@@ -631,15 +641,15 @@ main() {
                     cube(1.0) { position(side*0.48,1.44,1.07) rotate(-37.0,0.0,0.0) scale3(0.04,0.25,0.084) matte(0.03,0.04,0.055) }
                     cube(1.0) { position(side*0.21,1.497,0.27) scale3(0.18,0.008,1.33) glossy(0.76,0.76,0.74) }
                     cube(1.0) { position(side*0.35,1.497,0.27) scale3(0.06,0.008,1.33) glossy(0.86,0.20,0.015) }
-                    model("art/gasket.obj") { position(side*0.645,0.728,1.797) matte(0.027,0.023,0.026) }
-                    lamp = model("art/taillight.obj") { position(side*0.645,0.728,1.815) glossy(0.43,0.009,0.005) }
+                    model("art/gasket.obj") { position(side*0.645,0.749,1.797) matte(0.027,0.023,0.026) }
+                    lamp = model("art/taillight.obj") { position(side*0.645,0.749,1.815) glossy(0.43,0.009,0.005) }
                     r.lamps[i] = lamp.model
                     cube(1.0) { position(side*0.54,0.55,-1.8) scale3(0.42,0.12,0.035) material() { emissive(1.0,0.92,0.72,2.0) } }
                     cube(1.0) { position(side*0.775,0.235,1.80) scale3(0.235,0.27,0.012) matte(0.19,0.032,0.017) }
 
                     // Rise from the window sill into the inboard end of the housing.
-                    cube(1.0) { position(side*0.719,0.944,-0.61) scale3(0.074,0.074,0.139) matte(0.027,0.031,0.035) }
-                    cube(1.0) { position(side*0.786,0.976,-0.61) rotate(0.0,0.0,side*24.0) scale3(0.167,0.032,0.055) glossy(0.035,0.057,0.068) }
+                    sphere(1.0,20,10) { position(side*0.752,0.941,-0.61) scale3(0.033,0.026,0.064) matte(0.027,0.031,0.035) }
+                    sphere(1.0,20,10) { position(side*0.795,0.973,-0.61) rotate(0.0,0.0,side*29.0) scale3(0.085,0.015,0.021) glossy(0.035,0.057,0.068) }
                     group("Door mirror") {
                         position(side*0.89,1.02,-0.61)
                         rotate(0.0,-side*16.0,0.0)
