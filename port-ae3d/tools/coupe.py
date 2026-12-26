@@ -203,6 +203,7 @@ def wheels():
         for i in range(5):
             _,y,z = polar(i*9.6,.043,0)
             def lug(k, depth):
+                k %= 6
                 return side*depth,y+.008*cos(k*pi/3),z+.008*sin(k*pi/3)
             for k in range(6):
                 brake.quad(lug(k,.118),lug(k+1,.118),lug(k+1,.13),lug(k,.13),reverse=side<0)
