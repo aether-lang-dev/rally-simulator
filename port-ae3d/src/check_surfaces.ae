@@ -71,6 +71,8 @@ main() {
     binding(driver.fragment_source,"int kind")
     binding(driver.fragment_source,"vec3 sideGlass")
     binding(driver.fragment_source,"vec3 diffuseColor")
+    binding(driver.fragment_source,"sampler2D normalMap")
+    binding(driver.fragment_source,"int hasNormalMap")
     lens = refraction.create_lens()
     source = gpu.emit_glsl(lens,gpu.GL)
     binding(source,"float flow")

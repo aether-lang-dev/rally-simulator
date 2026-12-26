@@ -131,6 +131,8 @@ lighting() -> Shader {
     hideHead = 0
     hasEmissiveMap = 0
     emissiveMap = Texture {image:null}
+    normalMap = Texture {image:null}
+    hasNormalMap = 0
     textureSampler = Texture {image:null}
     diffuseColor = splat3(0.0)
 
@@ -210,16 +212,31 @@ lighting() -> Shader {
             return vec4(woods(f.reflected,sideGlass.z)*vec3(0.76,0.91,0.94),1.0)
         }
         albedo = diffuseColor
-        if kind == 1 || kind == 2 { albedo = rgb(texture(textureSampler,f.tex)) }
+        relief = 1.0
+        if kind == 1 || kind == 2 {
+            albedo = rgb(texture(textureSampler,f.tex))
+            // Original cloth folds and seams, lit from the windscreen above.
+            if hasNormalMap != 0 {
+                detail = rgb(texture(normalMap,f.tex))*2.0-splat3(1.0)
+                relief = clamp(1.0+detail.y*0.53-detail.x*0.24,0.54,1.38)
+            }
+        }
         if kind == 2 && f.coating.x > 0.5 {
             // Soften treetops on the lacquer. The lens has a cooler,
             // brighter specular response that increases at grazing angles.
             fresnel = pow(clamp(1.0-f.coating.z,0.0,1.0),5.0)
             env = woods(f.reflected,sideGlass.z)
             haze = mix_v3(env,vec3(0.31,0.37,0.41),0.46)
-            paint = albedo*f.light*0.52+haze*(0.062+0.29*fresnel)
+            strip = smoothstep(0.84,0.995,f.reflected.y)
+            paint = albedo*f.light*0.50+haze*(0.066+0.36*fresnel)+splat3(0.115*strip)
             glass = vec3(0.003,0.004,0.005)+env*mix_v3(vec3(0.34,0.37,0.38),splat3(1.0),fresnel)
+            glass = glass*vec3(0.74,0.90,0.98)+vec3(0.13,0.17,0.22)*strip
             return vec4(mix_v3(paint,glass,smoothstep(0.42,0.58,f.coating.y)),1.0)
+        }
+        if kind == 2 {
+            weave = sin(f.tex.x*1910.0)*sin(f.tex.y*1650.0)
+            cloth = albedo*f.light*(0.89+0.052*weave)*relief
+            return vec4(cloth+splat3(f.shine*0.48),1.0)
         }
         if kind == 3 {
             // Flocked dashboard with a recessed seam across its upper lip.
@@ -233,7 +250,12 @@ lighting() -> Shader {
             if f.tex.y > 1.5 { return vec4(vec3(0.047,0.051,0.057)*f.light+splat3(0.22*f.shine),1.0) }
             luma = dot(albedo,vec3(0.3,0.6,0.1))
             weave = 0.97+0.03*sin(f.tex.x*1480.0)*sin(f.tex.y*1270.0)
-            leather = mix_v3(splat3(luma),albedo,0.48)*0.26+splat3(0.057)
+            // Double stitching follows the cuff in rest space as it twists.
+            along = dot(f.localPos,vec3(0.0,-0.258819,0.965926))
+            seam = abs(abs(along-0.156)-0.0022)
+            thread = (1.0-smoothstep(0.00045,0.0011,seam))*smoothstep(-0.5,0.2,sin(f.localPos.x*1140.0))
+            leather = mix_v3(splat3(luma),albedo,0.48)*0.27+splat3(0.018)
+            leather = leather*relief*(1.0-0.51*smoothstep(0.10,0.15,along))+splat3(thread*0.12)
             return vec4(leather*f.light*weave+splat3(0.64*f.shine),1.0)
         }
         return vec4(albedo*f.light+splat3(f.shine),1.0)

@@ -238,7 +238,7 @@ def mist():
 
 if __name__ == '__main__':
     mist()
-    for key in ('asphalt','asphalt_n','forest','gravel','bark','driver_c','glove_c'):
+    for key in ('asphalt','asphalt_n','forest','gravel','bark','driver_c','glove_c','driver_n','glove_n'):
         image = Image.open(SRC/(key+'.webp')).convert('RGB')
         image.thumbnail((1024,1024))
         image.save(OUT/(key+'.png'))

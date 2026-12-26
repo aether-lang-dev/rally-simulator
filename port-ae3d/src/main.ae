@@ -38,7 +38,7 @@ import ae3d.weather
 import ae3d.synth
 import ae3d.audio
 import ae3d.scenedsl
-import ae3d.scenedsl (scene, sun, group, model, cube, quad, sphere, scale3, position, rotate, matte, glossy, material, texture, surface, emissive)
+import ae3d.scenedsl (scene, sun, group, model, cube, quad, sphere, scale3, position, rotate, matte, glossy, material, texture, normal_map, surface, emissive)
 
 extern exp(x: float) -> float
 extern sin(x: float) -> float
@@ -685,7 +685,7 @@ main() {
             }
             r.handLever = lever.model as *Model
             driver = model(suit) {
-                material() { texture("art/driver_c.png") surface("roughness",0.5) }
+                material() { texture("art/driver_c.png") normal_map("art/driver_n.png") surface("roughness",0.5) }
             }
             r.driver = driver.model as *Model
             core.model_set_casts_shadow(driver.model as *Model,false)
@@ -818,7 +818,7 @@ main() {
                             position(0.168*cos(angle),0.168*sin(angle),0.0)
                             rotate(0.0,0.0,angle*180.0/core.PI)
                             scale3(1.0,side,1.0)
-                            material() { texture("art/glove_c.png") }
+                            material() { texture("art/glove_c.png") normal_map("art/glove_n.png") }
                         }
                         r.glove[hand] = glove.model
                         core.model_set_double_sided(glove.model as *Model,true)
