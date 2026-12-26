@@ -117,7 +117,7 @@ def tyre_point(x,j,r=.32):
 
 def rim_point(i,j):
     a,b = i*pi/50,j*pi/6
-    radius = .163+.015*cos(b)
+    radius = .168+.015*cos(b)
     return cos(a)*radius,sin(a)*radius,.015*sin(b)
 
 
