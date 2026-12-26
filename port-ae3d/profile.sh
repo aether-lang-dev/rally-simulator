@@ -9,6 +9,7 @@ for view in 1 3; do
     RALLY_BENCH=0 RALLY_PROFILE=1 RALLY_VIEW="$view" AE3D_FRAMES="$frames" \
         ./build/rally >"$log" 2>&1 || { cat "$log"; exit 1; }
     awk '
+    /^startup / { print }
     /^rally: [0-9]+ FPS,/ {
         if (++samples == 1) { print "First interval", $2, "FPS,", $4, "ticks/s"; next }
         if (samples == 2 || $2 < low) low=$2

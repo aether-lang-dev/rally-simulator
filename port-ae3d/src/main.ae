@@ -95,6 +95,9 @@ struct Rally {
     fps: int
     hz: int
     profile: bool
+    launched: float
+    swaps: int
+    lapTest: int
     captureTicks: int
     benchmark: bool
     trial: Trial
@@ -186,7 +189,31 @@ update(state: ptr, go: *GameObject, delta: float) {
     // so even an 8 FPS presentation advances 30 physics ticks per frame.
     now = platform.time()
     elapsed = now-r.previous
-    if r.previous == 0.0 || elapsed > 2.0 { elapsed = delta }
+    // Virgl can defer uploads through the second swap. Hold the car
+    // at reset during both frames, without changing fixed-step captures.
+    raw = elapsed
+    if r.swaps < 2 {
+        if r.previous == 0.0 {
+            if r.profile { println("startup update_ms ${(now-r.launched)*1000.0}") }
+        } else {
+            r.swaps = r.swaps+1
+            if r.profile { println("startup frame ${r.swaps} ms ${raw*1000.0} total_ms ${(now-r.launched)*1000.0}") }
+        }
+        elapsed = 0.0
+        if r.benchmark || r.captureTicks >= 0 || os.getenv("AE3D_TICK") != null { elapsed = delta }
+    } else if elapsed > 2.0 { elapsed = delta }
+    if r.lapTest > 0 {
+        r.auto_drive = true
+        r.view = 1
+        section = (r.time as int/10)%3
+        if section == 1 { r.view = 3 }
+        if section == 2 { r.view = 2 }
+        if r.lapTest == 2 && r.previous == 0.0 {
+            // Start on grass parallel to the road and let the pilot recover.
+            r.sim.car.x = r.sim.car.x-r.track.tz[0]*4.6
+            r.sim.car.z = r.sim.car.z+r.track.tx[0]*4.6
+        }
+    }
     r.previous = now
     if !r.paused && !r.benchmark && r.view != 4 { detail.measure(&r.quality,elapsed) }
     level = r.quality.level
@@ -216,8 +243,10 @@ update(state: ptr, go: *GameObject, delta: float) {
     r.time = r.time+ticks as float*drive.DT
     r.elapsed = r.elapsed+elapsed
     r.ticks = r.ticks+ticks
-    r.frames = r.frames+1
-    r.physics_ms = r.physics_ms+(platform.time()-now)*1000.0
+    if elapsed > 0.0 {
+        r.frames = r.frames+1
+        r.physics_ms = r.physics_ms+(platform.time()-now)*1000.0
+    }
     if r.elapsed >= 1.0 {
         r.fps = (r.frames as float/r.elapsed+0.5) as int
         r.hz = (r.ticks as float/r.elapsed+0.5) as int
@@ -230,6 +259,13 @@ update(state: ptr, go: *GameObject, delta: float) {
         r.physics_ms = 0.0
     }
     car = &r.sim.car
+    if r.lapTest > 0 && r.swaps == 2 {
+        println("sample ${raw*1000.0} ${ticks} ${r.view} ${car.s} ${car.lat}")
+        if car.last_lap > 0.0 || (r.lapTest == 2 && r.time >= 6.0) {
+            println("finish ${car.last_lap} ${car.lat}")
+            engine.stop(e)
+        }
+    }
     mountDt = ticks as float*drive.DT
     if r.captureTicks >= 0 { mountDt = 1.0/60.0 }
     mount.step(&r.motion,car,mountDt,r.time)
@@ -468,6 +504,7 @@ update(state: ptr, go: *GameObject, delta: float) {
 }
 
 main() {
+    launched = platform.time()
     executable, err = fs.readlink("/proc/self/exe")
     if err != "" { println(err) exit(1) }
     problem = os.chdir(path.dirname(executable))
@@ -509,6 +546,10 @@ main() {
     if !r.benchmark && r.captureTicks >= 0 && r.captureTicks <= 72000 {
         engine.set_frame_limit(e,1)
     } else { r.captureTicks = -1 }
+    r.launched = launched
+    if !r.benchmark && r.captureTicks < 0 {
+        r.lapTest = core.env_int("RALLY_LAP_TEST",0)
+    }
     stage.generate(&r.track)
     drive.reset(&r.sim,&r.track,0)
     simple_gl = core.text(os.getenv("AE3D_API")) == "opengl" && core.env_int("RALLY_SHADERS",1) == 1
@@ -882,6 +923,7 @@ main() {
     input.bind_key(keys,"pause",platform.KEY_ENTER)
     for i in 1..6 { input.bind_key(keys,"view${i}",platform.KEY_0+i) }
     engine.script(engine.object(e,"Stage",null),"Drive",&r,start,update)
+    if r.profile { println("startup scene_ms ${(platform.time()-launched)*1000.0}") }
     engine.run(e)
     if r.display.id != 0 { engine.texture_free(e,r.display.id) }
     exterior.release(&r.outsideLight,e)
