@@ -72,11 +72,19 @@ update(d: *Display, e: *Engine, car: *Vehicle) {
             if i >= 5 { light = AMBER }
             if i >= 8 { light = RED }
         }
+            halo = 0x103510
+            if i >= 5 { halo = 0x002343 }
+            if i >= 8 { halo = 0x080839 }
+            box(d,5+i*15,3,14,8,halo)
         box(d,6+i*15,4,12,6,light)
     }
     glyph(d,gear,14,22,14)
     box(d,70,16,85,40,PANEL)
     box(d,70,60,85,40,PANEL)
+    for row in 0..2 {
+        box(d,70,16+row*44,85,12,0x2e251c)
+        box(d,70,16+row*44,85,1,0x736354)
+    }
     glyph(d,11,74,19,2)
     glyph(d,12,82,19,2)
     glyph(d,13,90,19,2)
