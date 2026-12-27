@@ -4,13 +4,13 @@ Open [index.html](index.html) locally in a browser. Select a camera and drag the
 
 ## What changed since the first comparison
 
-The original native captures are in commit `31cf472`. For the previous bodywork, see the native images at `96a83c3`. The previous cockpit is at `1f26871`. The browser images are unchanged.
+The original native captures are in commit `31cf472`. For the previous bodywork, see the native images at `96a83c3`. The previous cockpit is at `1f26871`. The environment before this pass is at `e6c7d3c`. The browser images are unchanged.
 
 The [coupe generator](../tools/coupe.py) builds the curved tail, rear glass, rounded lamps and wheel hardware. The [OpenGL finish](../src/surfaces/module.ae) uses a procedural sky and treeline for reflections. It approximates the environment, so individual trees in the paint will differ from the actual roadside. The rear wiper is parked.
 
-1. [Forest placement](../src/forest/module.ae) now opens up at bends. Compare the wire fence and layers of hills. The native meadow is smoother and the haze is paler.
+1. [Forest placement](../src/forest/module.ae) now opens up at bends. Compare the bracken, wire fence and layers of hills. Low mist now gathers below the crowns. A pale band remains at the distant edge of the meadow in chase view.
 2. The camera behind the driver now looks farther down at the switches, vent and cables. The wheel and grip now share the original 168 mm radius. Compare the cuff seams, shift lights and dashboard stitching.
-3. [Road and shoulder shaders](../src/surfaces/module.ae) break up the asphalt edge with gravel and vary the highlights across wet patches. The two renderers still distribute reflections differently.
+3. [Road and shoulder shaders](../src/surfaces/module.ae) break up the asphalt edge with gravel and vary the highlights across wet patches. Look for muddy channels beyond the gravel and twin wakes below the rear tyres. These marks follow the car for a few metres and fade. They do not record a whole lap of tyre positions.
 4. Look for the rear demister, exhaust rim and broader spray. The blade now starts 0.23 seconds into its 2.3-second cycle. The last pair isolates traces from both strokes and the merging droplets.
 5. The initial studio elevation is now 0.10 radians. The rear springs are teal, the console is hidden and the OpenGL floor grid fades into the backdrop.
 
