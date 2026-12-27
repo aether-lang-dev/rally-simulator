@@ -1,6 +1,6 @@
 import std.os
 import std.path
-import std.fs
+@source("executable.c")
 import stage
 import drive
 import forest
@@ -504,10 +504,12 @@ update(state: ptr, go: *GameObject, delta: float) {
     }
 }
 
+extern rally_executable() -> string
+
 main() {
     launched = platform.time()
-    executable, err = fs.readlink("/proc/self/exe")
-    if err != "" { println(err) exit(1) }
+    executable = rally_executable()
+    if executable == null { println("Cannot resolve Rally executable path") exit(1) }
     problem = os.chdir(path.dirname(executable))
     if problem != "" { println(problem) exit(1) }
     if os.getenv("AE3D_API") == null { os.setenv("AE3D_API","opengl") }
