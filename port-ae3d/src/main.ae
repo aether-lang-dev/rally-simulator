@@ -920,6 +920,7 @@ main() {
     if simple_gl && core.env_int("RALLY_MIST",1) == 1 { core.model_set_shader(r.wake.droplets,surfaces.mist()) }
     w = weather.new(e)
     weather.set(w,weather.RAIN,0.78)
+    weather.set_wind(w,core.vec3(1.0,0.0,0.35),2.4)
     // Keep the wet sky and surfaces while limiting the streaks and
     // their per-frame upload on virtual GPUs.
     r.rain = w

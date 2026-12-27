@@ -46,6 +46,8 @@ update(w: *Wake, car: *Vehicle, track: *Track, time: float, exterior: bool) {
     core.model_set_alpha(m,0.095*speed)
     sx = sin(car.yaw)
     cz = cos(car.yaw)
+    windX = core.wind_direction_x()*core.wind_strength()
+    windZ = core.wind_direction_z()*core.wind_strength()
     for i in 0..COUNT {
         side = (i%2*2-1) as float
         noise = ((i*127)%251) as float/251.0
@@ -53,8 +55,9 @@ update(w: *Wake, car: *Vehicle, track: *Track, time: float, exterior: bool) {
         age = (phase-floor(phase))*0.55
         back = 1.57+age*car.vx*(0.35+0.45*noise)
         across = side*(0.76+age*(((i*97)%257) as float/257.0*4.8-1.12))+age*car.vy
-        x = car.x+sx*back+cz*across
-        z = car.z+cz*back-sx*across
+        drift = age*age*(0.27+noise*0.63)
+        x = car.x+sx*back+cz*across+windX*drift
+        z = car.z+cz*back-sx*across+windZ*drift
         rise = age*((1.1+speed*(0.6+((i*59)%263) as float/263.0*2.2))-4.905*age)
         w.xyz[i*3] = x
         w.xyz[i*3+1] = stage.ground(track,x,z,car.index)+0.04+rise

@@ -153,14 +153,31 @@ valley(d: float, height: float) -> float {
     return 1.0-exp(-0.004*max(0.0,d-6.0)-d*d*(0.000089+0.000061*low))
 }
 
+// The root phase follows the simulation clock so plants stay still on
+// pause. Both detail levels receive the same field from Ae3D weather.
+@quotable
+gust(root: vec3, height: float, wind: vec4, seconds: float) -> vec3 {
+    phase = root.x*0.31+root.z*0.13-seconds*2.1
+    ripple = 0.58+0.32*sin(phase)+0.17*sin(2.7*phase+root.z)
+    bend = max(0.0,height)*(0.024+0.12/(1.0+height*height))
+    return vec3(wind.x,0.0,wind.y)*(wind.z*ripple*bend*0.27)
+}
+
 // Objects share one mesh per species. Do the changing light and haze
 // per vertex so overlapping blades only need a texture lookup and cutout.
 specimen() -> Shader {
+    windField = vec4(vec3(0.0,0.0,0.0),0.0)
+    stormTime = 0.0
+    flexible = 0.0
     viewProjection = zero_mat4()
     viewPos = vec3(0.0,0.0,0.0)
     textureSampler = Texture {image:null}
     vs = vertex("verge") quote | v: InstanceVertex | {
         world = mul(v.instance_model,vec4(v.position,1.0))
+        if flexible > 0.5 {
+            anchor = xyz(m4_col(v.instance_model,3))
+            world = world+vec4(gust(anchor,world.y-anchor.y,windField,stormTime),0.0)
+        }
         d = length_v3(xyz(world)-viewPos)
         haze = valley(d,world.y-viewPos.y)
         n = normalize(mul_m3(v.instance_model,v.normal))
@@ -179,6 +196,9 @@ specimen() -> Shader {
 // The atlas is four columns by two rows. Pick the angle in plant space
 // and face the quad toward the eye, keeping the root fixed in the world.
 impostor() -> Shader {
+    windField = vec4(vec3(0.0,0.0,0.0),0.0)
+    stormTime = 0.0
+    flexible = 0.0
     viewProjection = zero_mat4()
     viewPos = vec3(0.0,0.0,0.0)
     textureSampler = Texture {image:null}
@@ -193,8 +213,11 @@ impostor() -> Shader {
         index = tile-8.0*floor(tile/8.0)
         uv = vec2(fract(index*0.25)+0.25*v.uv.x,(1.0-floor(index*0.25)+v.uv.y)*0.5)
         world = root+right*(v.position.x*length_v3(basisX))+mul_m3(v.instance_model,vec3(0.0,v.position.y,0.0))
+        world = world+gust(root,world.y-root.y,windField,stormTime)*flexible
         d = length_v3(delta)
         haze = valley(d,world.y-viewPos.y)
+        curtain = sin(root.x*0.11+root.z*0.082-stormTime*0.31)
+        haze = haze+(1.0-haze)*smoothstep(24.0,62.0,d)*smoothstep(0.22,1.0,curtain)*0.29
         sun = 0.76+0.16*sin(0.46*root.x+0.29*root.z)+0.09*sin(root.x*2.1-root.z*2.9)
         return Canopy { position:mul(viewProjection,vec4(world,1.0)), tex:uv, mist:haze, shade:sun*mix(0.38,0.91,v.uv.y) }
     }
