@@ -133,6 +133,14 @@ struct InstanceVertex {
     instance_model: mat4
 }
 
+// Low cloud lies across the valley floor. Soften the last strip of trees
+// near the culling distance without washing out the closest foliage.
+@quotable
+valley(d: float, height: float) -> float {
+    low = 1.0-smoothstep(-1.0,7.0,height)
+    return 1.0-exp(-0.004*max(0.0,d-6.0)-d*d*(0.000089+0.000061*low))
+}
+
 // Objects share one mesh per species. Do the changing light and haze
 // per vertex so overlapping blades only need a texture lookup and cutout.
 specimen() -> Shader {
@@ -142,7 +150,7 @@ specimen() -> Shader {
     vs = vertex("verge") quote | v: InstanceVertex | {
         world = mul(v.instance_model,vec4(v.position,1.0))
         d = length_v3(xyz(world)-viewPos)
-        haze = 1.0-exp(-0.008*max(0.0,d-4.0)-0.000105*d*d)
+        haze = valley(d,world.y-viewPos.y)
         n = normalize(mul_m3(v.instance_model,v.normal))
         sun = 0.54+0.32*n.y+0.13*sin(0.46*world.x+0.29*world.z)
         return Canopy { position:mul(viewProjection,world), tex:v.uv, mist:haze, shade:sun }
@@ -151,7 +159,7 @@ specimen() -> Shader {
         sampleColour = texture(textureSampler,f.tex)
         if sampleColour.w < 0.19 { discard() }
         light = rgb(sampleColour)*f.shade*vec3(0.87,0.97,1.0)
-        return vec4(mix_v3(light,vec3(0.31,0.365,0.39),f.mist),1.0)
+        return vec4(mix_v3(light,vec3(0.256,0.313,0.315),f.mist),1.0)
     }
     return pair(vs,ps)
 }
@@ -174,7 +182,7 @@ impostor() -> Shader {
         uv = vec2(fract(index*0.25)+0.25*v.uv.x,(1.0-floor(index*0.25)+v.uv.y)*0.5)
         world = root+right*(v.position.x*length_v3(basisX))+mul_m3(v.instance_model,vec3(0.0,v.position.y,0.0))
         d = length_v3(delta)
-        haze = 1.0-exp(-0.008*max(0.0,d-4.0)-0.000105*d*d)
+        haze = valley(d,world.y-viewPos.y)
         sun = 0.76+0.16*sin(0.46*root.x+0.29*root.z)+0.09*sin(root.x*2.1-root.z*2.9)
         return Canopy { position:mul(viewProjection,vec4(world,1.0)), tex:uv, mist:haze, shade:sun*mix(0.38,0.91,v.uv.y) }
     }
@@ -182,7 +190,7 @@ impostor() -> Shader {
         leaf = texture(textureSampler,f.tex)
         if leaf.w < 0.19 { discard() }
         tint = mix_v3(vec3(0.66,0.89,0.80),vec3(1.05,1.0,0.72),smoothstep(0.23,0.88,f.shade))
-        return vec4(mix_v3(rgb(leaf)*f.shade*tint,vec3(0.31,0.365,0.39),f.mist),1.0)
+        return vec4(mix_v3(rgb(leaf)*f.shade*tint,vec3(0.256,0.313,0.315),f.mist),1.0)
     }
     return pair(vs,ps)
 }
@@ -227,7 +235,9 @@ hills() -> Shader {
         return Skyline { position:vec4(vec3(clip.x,clip.y,clip.w*(0.99994+0.00005*v.uv.x)),clip.w), tint:v.uv }
     }
     ps = fragment("ridge_haze") quote | f: Skyline | {
-        colour = mix_v3(vec3(0.19,0.25,0.21),vec3(0.80,0.86,0.88),f.tint.x)
+        colour = mix_v3(vec3(0.058,0.105,0.086),vec3(0.69,0.76,0.79),f.tint.x)
+        bank = smoothstep(0.94,1.13,f.tint.y)*(1.0-smoothstep(0.66,0.94,f.tint.x))
+        colour = mix_v3(colour,vec3(0.34,0.394,0.39),bank*0.65)
         return vec4(colour*f.tint.y,1.0)
     }
     return pair(vs,ps)
@@ -242,7 +252,7 @@ meadow() -> Shader {
     vs = vertex("meadow") quote | v: SurfaceVertex | {
         d = length_v3(viewPos-v.position)
         return Canopy { position:mul(viewProjection,vec4(v.position,1.0)), tex:v.uv,
-            mist:smoothstep(8.0,98.0,d), shade:0.84+0.16*sin(v.position.x*0.37+v.position.z*0.21) }
+            mist:valley(d,v.position.y-viewPos.y), shade:0.84+0.16*sin(v.position.x*0.37+v.position.z*0.21) }
     }
     ps = fragment("meadow_grass") quote | f: Canopy | {
         cover = rgb(texture(textureSampler,f.tex))
@@ -256,7 +266,7 @@ meadow() -> Shader {
         grass = mix_v3(grass,cover*vec3(0.18,0.14,0.09),mud)
         water = (1.0-smoothstep(0.05,0.21,drain))*smoothstep(0.25,0.66,broad.y)
         grass = mix_v3(grass,vec3(0.13,0.16,0.164),water*0.7)
-        return vec4(mix_v3(grass*f.shade,vec3(0.27,0.33,0.30),f.mist),1.0)
+        return vec4(mix_v3(grass*f.shade,vec3(0.256,0.313,0.315),f.mist),1.0)
     }
     return pair(vs,ps)
 }
