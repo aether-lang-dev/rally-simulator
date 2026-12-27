@@ -247,7 +247,15 @@ meadow() -> Shader {
     ps = fragment("meadow_grass") quote | f: Canopy | {
         cover = rgb(texture(textureSampler,f.tex))
         field = smoothstep(3.0,10.0,abs(f.tex.x))
-        grass = mix_v3(cover*vec3(0.28,0.37,0.20),vec3(0.098,0.118,0.051),0.24+field*0.54)
+        // UVs span four metres per tile. The physical ditch bottoms at 4.4 m.
+        broad = rgb(texture(textureSampler,vec2(f.tex.y*0.31,-f.tex.x*0.31)))
+        grass = mix_v3(cover*vec3(0.28,0.37,0.20),broad*vec3(0.31,0.46,0.25),0.27+field*0.38)
+        grass = grass+vec3(0.016,0.021,0.007)
+        drain = abs(abs(f.tex.x)*4.0-4.4+0.17*sin(2.4*f.tex.y)+0.26*(broad.x-0.4))
+        mud = 1.0-smoothstep(0.13,0.78,drain)
+        grass = mix_v3(grass,cover*vec3(0.18,0.14,0.09),mud)
+        water = (1.0-smoothstep(0.05,0.21,drain))*smoothstep(0.25,0.66,broad.y)
+        grass = mix_v3(grass,vec3(0.13,0.16,0.164),water*0.7)
         return vec4(mix_v3(grass*f.shade,vec3(0.27,0.33,0.30),f.mist),1.0)
     }
     return pair(vs,ps)

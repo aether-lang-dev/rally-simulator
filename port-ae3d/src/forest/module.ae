@@ -18,7 +18,7 @@ extern cos(x: float) -> float
 extern fabs(x: float) -> float
 
 const ROAD: float[5] = [-2.75,-1.4,0.0,1.4,2.75]
-const BANK: float[9] = [3.55,4.4,6.0,8.0,15.0,30.0,46.0,62.0,82.0]
+const BANK: float[13] = [3.55,3.95,4.4,4.95,6.0,7.5,10.5,15.0,22.0,30.0,46.0,62.0,82.0]
 const ROWS: float[4] = [0.0,6.0,16.0,31.0]
 const CHUNK = 96
 
@@ -266,7 +266,7 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
                 side = (k*2-1) as float
                 if k == 0 { strip(gravel,t,i,-3.55,-stage.HALF,2.0) }
                 else { strip(gravel,t,i,stage.HALF,3.55,2.0) }
-                for j in 0..8 {
+                for j in 0..12 {
                     if k == 0 { strip(earth,t,i,-BANK[j+1],-BANK[j],4.0) }
                     else { strip(earth,t,i,BANK[j],BANK[j+1],4.0) }
                 }
@@ -283,6 +283,18 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
                         if j == 0 { scenery.add(grove,p,scenery.BUSH,0.45+f*0.75,6.28*f) }
                         else { scenery.add(grove,p,scenery.FERN,0.85+f*0.85,6.28*f) }
                     } else { soft_plant(low,p,6.28*f,0.39+f*0.65,0.52+f*1.57) }
+                }
+                // Small groups of exposed stones along the drainage lip.
+                if simple_gl && stage.hash2(i,k+125) > 0.76 {
+                    for rock in 0..3 {
+                        scatter = stage.hash2(i+rock*79,k+271)
+                        bed = point(t,i,side*(3.78+0.87*scatter))
+                        size = 0.048+0.132*stage.hash2(i,k+rock+326)
+                        bed.y = bed.y-0.22*size
+                        if fabs(stage.project(t,bed.x,bed.z,i).lat) > 3.55 {
+                            scenery.add(grove,bed,scenery.STONE,size,scatter*stage.TAU)
+                        }
+                    }
                 }
                 // Clumps in the gap between the verge and the tree line.
                 // Keep the collision seed untouched and use the same bend
