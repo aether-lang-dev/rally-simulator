@@ -2,6 +2,8 @@
 
 Open [index.html](index.html) locally in a browser. Select a camera and drag the divider, or use the buttons to see either renderer at full width. The slider also takes arrow keys.
 
+The native frames here are the Debian OpenGL baseline. Keep Mac hardware captures separate until they have been reviewed. See the [Mac capture procedure](../../HANDOVER.md#diagnose-what-the-mac-actually-renders).
+
 ## What changed since the first comparison
 
 The original native captures are in commit `31cf472`. For the previous bodywork, see the native images at `96a83c3`. The previous cockpit is at `1f26871`. The environment before this pass is at `e6c7d3c`. The browser images are unchanged.

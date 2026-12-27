@@ -2,6 +2,8 @@
 
 Tested on Linux with Aether 0.1025.0, Ae3D `42be86e1` and pinned aephysics `a60db27`. The port uses `ae3d.hud` directly and has no AetherUI dependency. The Vulkan and virgl measurements below are historical.
 
+See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. The Linux-only executable lookup and RSS probe are in Rally itself. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
+
 ## Aether
 
 - **Negative constants in quotes.** Aether 0.1025.0 still reports E0800 for `const RIGHT = -520.0` used directly in the quoted comparison and subtraction in [rallyhooks](port-ae3d/src/rallyhooks/module.ae). Keep the positive literal and negate it inside the quote. This is a restriction on literal constants. The compiler accepts the existing workaround.

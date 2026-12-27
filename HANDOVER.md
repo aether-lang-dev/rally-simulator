@@ -1,0 +1,81 @@
+# Mac handover for Codex
+
+27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
+
+**First goal** — launch Rally from any directory on the Mac and capture a visible cockpit frame through MoltenVK. No Rally build or hardware Vulkan run on macOS has been verified in this session.
+
+## Resume the right checkout
+
+Work on `aether-port` in `git@github.com:paul-hammant/rally-simulator.git`. The fork's `upstream` branch preserves the original game. The Chromebook also has a remote named `upstream` pointing to Plotwide. Push the port to `origin/aether-port`. Keep commits small and playable, test each change and push as you go. Prefer Ae3D scene declarations and typed Aether GPU quotes. Preserve the original browser game as the regression reference.
+
+For a new checkout from `~/scm`, use
+
+```sh
+git clone -b aether-port git@github.com:paul-hammant/rally-simulator.git
+cd rally-simulator
+```
+
+For an existing checkout, check local edits and remotes before switching branches or fast-forwarding. From the repository root, record the environment.
+
+```sh
+git status -sb
+git remote -v
+git log -1 --oneline
+sw_vers
+uname -m
+command -v ae aetherc glslangValidator
+ae --version
+git -C ../ae3d rev-parse HEAD
+git -C ../ae3d submodule status deps/aephysics
+```
+
+The Debian baseline was Rally `d0e41d0`, Aether 0.1025.0, Ae3D `42be86e1` and aephysics `a60db27`. Record differences before changing dependencies. Use a native Mac toolchain. The Chromebook's temporary compiler path, caches and ignored build outputs will not follow the clone.
+
+## First playable slice
+
+1. [aether.toml](port-ae3d/aether.toml) resolves Ae3D from the sibling checkout `../ae3d`. If missing, clone `https://github.com/aether-lang-dev/ae3d.git` recursively there. Initialize its aephysics submodule if absent. [build.sh](port-ae3d/build.sh) uses the engine's pinned physics commit without switching an existing submodule checkout. The HUD uses Ae3D directly. AetherUI is unnecessary.
+2. Check the sibling engine's `docs/building.md`. At the tested revision it lists GLFW, MoltenVK and the Vulkan loader for Homebrew, plus the C toolchain, pkg-config, zlib and Vulkan headers. Check Homebrew include and library paths for the actual architecture. Rally also uses glslangValidator, optional spirv-val and Python 3 with NumPy and Pillow with WebP support for asset conversion. Node is optional for the browser oracle.
+3. From the Mac desktop, confirm the backend independently, then build the game. Check the backend reported at launch.
+
+```sh
+(cd ../ae3d && AE3D_API=vulkan ae run examples/spinning_cube.ae)
+./port-ae3d/build.sh
+```
+
+4. **Known startup blocker** — [main.ae](port-ae3d/src/main.ae) immediately calls `fs.readlink("/proc/self/exe")` and exits on failure. Resolve the actual executable directory on Darwin, keeping the Linux path and symlink behavior. The runtime expects `art/`, `effects/` and `resources/` beside the binary. Launching from the build directory alone cannot bypass the current early exit. Check for any earlier compiler or linker errors first.
+5. The game defaults to OpenGL. Select Vulkan explicitly. After fixing launch, run the following from the repo root. Check that the game is visible and drive with the arrow keys. Press H for controls and close the window before running the smoke test.
+
+```sh
+game="$PWD/port-ae3d/build/rally"
+(cd /tmp && AE3D_API=vulkan RALLY_VIEW=1 RALLY_PROFILE=1 "$game")
+AE3D_API=vulkan ./port-ae3d/smoke.sh
+```
+
+## Diagnose what the Mac actually renders
+
+Linux software Vulkan on llvmpipe showed a black lower cockpit in views 1, 2 and 5, plus dark exterior parts and wheels. Low quality, disabling refraction and disabling the mesh cache did not cure it. The cause is open. Do not carry the Linux ICD override or Xvfb commands onto the Mac.
+
+Capture the same five poses in a separate directory. Use an absolute output path because Rally changes its working directory.
+
+```sh
+shots="$PWD/port-ae3d/build/mac-vulkan"
+mkdir -p "$shots"
+for pair in 1-360 2-2400 3-5760 4-0 5-360; do
+    AE3D_API=vulkan RALLY_QUALITY=2 RALLY_HUD=0 \
+    RALLY_VIEW=${pair%-*} RALLY_CAPTURE_TICKS=${pair#*-} \
+    AE3D_SNAPSHOT="$shots/$pair.png" ./port-ae3d/build/rally || break
+done
+```
+
+Compare against [the five reference pairs](port-ae3d/visual/README.md). Check the hands, instruments, rear lamps, studio wheels and cleared wiper arc. A contrast pass alone cannot establish parity. If the cockpit is black, capture the same pose with `RALLY_REFRACTION=0`, then test `RALLY_SHADERS=0` separately. The latter also changes posing and fallback materials. Record which combination changes the result.
+
+- [rallyhooks](port-ae3d/src/rallyhooks/module.ae) and [vkstage](port-ae3d/src/vkstage/module.ae) share one LitHooks object to control pipeline memory. Preserve the UV encoding for material IDs and skin weights.
+- [generate-spirv.sh](port-ae3d/generate-spirv.sh) regenerates the ignored `src/rallyspirv/module.ae` before linking. Rebuild after changing quotes or the engine. Compiling SPIR-V alone does not validate a rendered frame.
+- Search for `simple_gl` in [main.ae](port-ae3d/src/main.ae). The exterior camera, lacquer, studio grid and instanced forest have OpenGL-specific paths. See [the shader reference](PORTING_APPROACH.md#vulkan-shaders).
+- [profile_lap.py](port-ae3d/tools/profile_lap.py) reads Linux `/proc/<pid>/status`. Its missing-file path stops the trial and can kill the child. Until ported, use `AE3D_API=vulkan RALLY_QUALITY=2 AE3D_FRAMES=600 ./port-ae3d/profile.sh` for short runs. Keep Debian packaging and Xvfb checks on Linux.
+
+## Evidence to preserve
+
+The [last Debian results](port-ae3d/PROGRESS.md#forest-and-weather) include the full lap, grass recovery and distribution checks. The browser oracle matched 18,705 samples and the separate boundary check was within 3.90 mm. Run `node port-ae3d/test.cjs` after a successful native build if Node is present. Keep the comparison tolerances intact while diagnosing platform differences.
+
+Before the next handoff update [PLAN.md](PLAN.md), this handover, the [progress log](port-ae3d/PROGRESS.md) and any affected [dependency gaps](GAPS.md). Include the working commit, exact launch command, renderer, tested views and first remaining failure.

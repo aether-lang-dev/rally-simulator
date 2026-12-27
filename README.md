@@ -10,6 +10,10 @@ I drove the course by hand and checked the steering, brakes and handbrake.
 
 ## ae3d desktop port
 
+[Current roadmap](PLAN.md) · [Mac handover](HANDOVER.md) · [Porting approach](PORTING_APPROACH.md) · [Progress log](port-ae3d/PROGRESS.md) · [Dependency gaps](GAPS.md)
+
+Debian amd64 OpenGL is the verified desktop target. macOS launch and hardware Vulkan are the next workstream.
+
 The Debian x86-64 build runs the game and 240 Hz simulation in one native process. From the repository root, launch an existing build with
 
 ```sh

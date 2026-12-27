@@ -1,5 +1,9 @@
 # Native port progress
 
+[Roadmap](../PLAN.md) · [Mac handover](../HANDOVER.md) · [Dependency gaps](../GAPS.md)
+
+This is a chronological engineering log. Older entries describe their own builds, including superseded measurements and implementation details. For the latest Debian results see [forest and weather](#forest-and-weather) and [distribution](#debian-distribution).
+
 ## Baseline
 
 The first playable version used a Node launcher and one synchronous request per rendered frame. The old 100 ms cap lost simulation time below 10 FPS. Historical captures are preserved separately from the smoke tests.
@@ -14,12 +18,6 @@ The first playable version used a Node launcher and one synchronous request per 
 - The build and runtime no longer depend on Node. The original browser game remains intact as a regression reference.
 - The original compact driver, cabin and plant assets feed the offline converter. The OpenGL driver uses the original skin weights, a two-link arm pose and moving gloves. The native scene includes dashboard instruments, projected rain, a wiper and GPU foliage.
 - The native trace matched 18,705 JavaScript samples within 0.00001 absolute error. This comparison covers 150 seconds of autopilot and four manual scenarios, including reverse and handbraking. A separate check of 1,661 exact segment boundaries found a maximum height difference of 3.90 mm.
-
-## Still open
-
-- Match [the reference cover](../media/cover.jpg) more closely. The cockpit instruments, foliage density, car shell, spray and lighting differ. The OpenGL wet film approximates reflected sky. The OpenGL rain pass refracts the frame. Other paths use projected vector shapes.
-- Sustain 30 FPS on virgl, with 60 FPS as the longer-term target. A brief fast sample does not establish sustained performance. Check the cabin and chase camera separately.
-- Align the Vulkan material and animation path with OpenGL. Add the original cutaway studio, gamepad support and more complete audio.
 
 ## Verification on Debian x86-64
 
@@ -173,3 +171,9 @@ A High lap on virgl took 71.31 s at 46.7 FPS and 239.991 Hz, with 405.3 MiB peak
 The [matched comparison](visual/README.md) covers a denser verge, the drainage ditch, layered mist and wet tyre wakes. Ae3D supplies a shared wind vector for falling rain, tyre mist and the quoted foliage shaders. The dry trunks and rock meshes stay still. Extra decorative placements use independent samples to preserve the collision grid.
 
 The High lap on virgl took 71.29 s at 43.4 FPS and 239.997 Hz. Peak RSS was 386.1 MiB. The previous driver pass averaged 46.7 FPS. Median, p95 and p99 intervals were 22.7, 30.5 and 34.9 ms. The worst frame was 50.8 ms at 1,407 m. The lowest one-second interval was 35 FPS. Grass recovery averaged 39.8 FPS and ended 0.92 m from the centreline.
+
+## Debian distribution
+
+On 27 December 2026, revision `d0e41d0` was the last verified playable build on Debian 12 amd64. The engine was Ae3D `42be86e1` with aephysics `a60db27` and Aether 0.1025.0. Native, browser physics, GLSL, SPIR-V generation, OpenGL smoke, exterior lighting and comparison viewer checks passed. No hardware Vulkan run was made.
+
+[package.sh](package.sh) built a portable tarball and a Debian package, about 46 MiB each. [check-package.sh](check-package.sh) verified SHA256SUMS, extracted both under `/tmp`, compared the executables and captured all five views across the two formats under Xvfb with an empty development environment and mesh caching disabled. APT simulated installation successfully. The package was not installed system-wide or published. The [build outputs](../README.md#debian-amd64-packages) live under the ignored `port-ae3d/build/dist/` on the Chromebook.

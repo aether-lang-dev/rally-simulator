@@ -34,6 +34,8 @@ The same approach worked for GPU code. We moved foliage, wet asphalt and cockpit
 
 ## Pause and resume
 
+For the current state, see the [roadmap](PLAN.md) and [Mac handover](HANDOVER.md). The commands below describe the verified Linux workflow.
+
 The extra work was real. We built a bridge we later removed, maintained two ways to run the physics and saved comparison shots along the way. We didn't measure a time saving. The benefit was a smaller search area when something broke and a usable game while the next change was unfinished.
 
 At a stopping point, commit the smallest coherent change. Record the last playable commit, the drive or test that passed, any remaining discrepancy and the next observable behaviour to tackle. Keep dated or commit-specific evidence in [the progress log](port-ae3d/PROGRESS.md) and reproducible dependency limitations in [GAPS.md](GAPS.md). If a slice spans commits, identify the last playable one explicitly.
