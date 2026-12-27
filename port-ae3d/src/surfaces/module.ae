@@ -49,12 +49,13 @@ wet_asphalt(tex: vec2, eye: vec3, stone: vec3, sx: float, sy: float, wet: float,
 
     // Water gathers in wheel paths and thins at the gravel boundary.
     verge = smoothstep(0.72,0.92,abs(tex.x)+0.11*sx)
-    track = 1.0-smoothstep(0.035,0.14,abs(abs(tex.x)-0.255+0.024*sin(tex.y)))
+    line = tex.x-0.042*sin(tex.y*0.48)-0.018*sin(tex.y*1.3)
+    track = 1.0-smoothstep(0.028,0.084,abs(abs(line)-0.26+0.027*sy))
     pool = clamp(pool+0.24*track-0.6*verge,0.0,1.0)
     canopy = 0.12*sin(2.7*tex.y)+0.07*sin(7.3*tex.y+4.0*sy)
     sky = smoothstep(0.0,0.66,0.73-abs(tex.x)+canopy+0.32*sx)
     shine = mix_v3(vec3(0.05,0.075,0.065),vec3(0.42,0.51,0.56),sky)
-    surface = mix_v3(stone*0.68,shine,grazing*(0.14+0.70*pool))
+    surface = mix_v3(stone*(0.67-0.15*track),shine,grazing*(0.105+0.63*pool))
     surface = mix_v3(surface,stone*vec3(0.69,0.54,0.38),verge*0.62)
 
     // Tail lamp reflection and contact shadow in car coordinates.
@@ -62,7 +63,14 @@ wet_asphalt(tex: vec2, eye: vec3, stone: vec3, sx: float, sy: float, wet: float,
     side = delta.x*forward.z-delta.z*forward.x
     along = delta.x*forward.x+delta.z*forward.z
     rear = along+1.90
-    dx = abs(side)-0.54+0.18*sx
+    // The two short wakes fan out as water settles behind the rear axle.
+    behind = -along-1.34
+    trail = smoothstep(0.0,0.23,behind)*(1.0-smoothstep(0.65,4.1,behind))
+    tread = abs(abs(side)-0.78+0.05*sy)
+    displaced = (1.0-smoothstep(0.085,0.154,tread))*trail
+    edgeWater = (1.0-smoothstep(0.02,0.06,abs(tread-0.17)))*trail
+    surface = surface*(1.0-0.36*displaced)+vec3(0.035,0.043,0.047)*edgeWater*pool
+    dx = abs(side)-0.645+0.18*sx
     lamp = exp(-18.0*dx*dx-1.8*rear*rear)
     surface = surface+vec3(0.19,0.009,0.002)*lamp*pool
     contact = 1.0-smoothstep(0.76,1.18,length_v2(vec2(side/1.04,along/2.12)))
@@ -93,6 +101,9 @@ road() -> Shader {
         x = f.tex.x
         basin = sin(s*2.14+x*6.7+sin(s*4.6))+sin(s*5.3-x*4.8+sy*2.0)
         wet = texture(textureSampler,f.tex*0.21).y+0.048*basin-0.026
+        // Let the reflected sky break at the edges of shallow depressions.
+        hollow = smoothstep(0.02,0.12,wet+0.04*sy)
+        wet = wet*(0.65+0.53*hollow)
         joint = abs(x-0.18*sin(s*1.2)-0.38*sin(s*0.43)-0.024*sin(s*13.0)-0.013*sx)
         crack = (1.0-smoothstep(0.001,0.005,joint))*smoothstep(0.0,0.65,sin(s*0.9))
         stone = stone*(1.0-0.55*crack)
@@ -101,7 +112,8 @@ road() -> Shader {
             // Project the reflected ray into the 2:1, 90-degree capture.
             // The asphalt itself masks the reflection, even over a crest.
             across = vec3(-probeAxis.z,0.0,probeAxis.x)
-            n = normalize(f.pavement+across*(sx*0.08)+probeAxis*(sy*0.08))
+            rough = 0.145-0.102*hollow
+            n = normalize(f.pavement+across*(sx*rough)+probeAxis*(sy*rough))
             incident = normalize(f.eye)*(-1.0)
             ray = reflect(incident,n)
             depth = dot(ray,probeAxis)
@@ -112,7 +124,7 @@ road() -> Shader {
             film = smoothstep(0.06,0.17,wet)*(1.0-smoothstep(0.75,0.92,abs(f.tex.x)))
             amount = edge*smoothstep(0.12,0.35,depth)*fresnel*film
             color = rgb(texture(emissiveMap,vec2(0.5+u,0.5+v)))
-            surface = mix_v3(surface,color*color,amount*0.48)
+            surface = mix_v3(surface,color*color,amount*0.55)
         }
         // Gravel bleeds onto the tarmac in irregular fans. The mesh seam
         // itself is always covered, including at the tightest bends.
