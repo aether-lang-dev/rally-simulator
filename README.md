@@ -30,6 +30,23 @@ RALLY_VIEW=1 RALLY_PROFILE=1 ./port-ae3d/build/rally
 
 The profile shows rendered frames per second and simulation ticks per second separately. OpenGL is the recommended default. Experimental `AE3D_API=vulkan` can leave the dashboard and parts of the car black on software Mesa. See [the porting guide](PORTING_APPROACH.md), [progress](port-ae3d/PROGRESS.md) and [dependency gaps](GAPS.md).
 
+### Debian amd64 packages
+
+[Player instructions](port-ae3d/PLAY.md) cover the two native distributions. The archive extracts into `rally-simulator/`. Launch its `rally` executable from any working directory. The Debian package installs a games menu entry and `/usr/games/rally-simulator`.
+
+From the distribution directory, verify the files with `sha256sum -c SHA256SUMS`. For the portable archive, run
+
+```sh
+tar -xzf rally-simulator-debian-amd64.tar.gz
+./rally-simulator/rally
+```
+
+For a system installation, use `sudo apt install ./rally-simulator-debian-amd64.deb`.
+
+To build both from source, run `./port-ae3d/package.sh`. Packaging also needs binutils, dpkg, gzip and the Aether source checkout at `../aether` for the licence notices. Use `./port-ae3d/package.sh --from-build` to reuse a current optimized build. The outputs and `SHA256SUMS` go to `port-ae3d/build/dist/`.
+
+Run `./port-ae3d/check-package.sh` with Xvfb, xauth and Pillow installed to extract and test both formats without installing either.
+
 ## Run the browser game
 
 You need [Node.js](https://nodejs.org) and a current Chrome or Edge on a computer. There is nothing to install.
