@@ -2,7 +2,7 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**First goal** — launch Rally from any directory on the Mac and capture a visible cockpit frame through MoltenVK. No Rally build or hardware Vulkan run on macOS has been verified in this session.
+**Mac checkpoint** — Rally `559fc36` built on macOS 27.4 arm64 with Aether 0.1034.0, Ae3D `f66c4b1a` and aephysics `d6fc4b99`. The cube and Rally reported Vulkan on Apple M6. All five views passed from a symlink and the matched poses rendered from /tmp. Next investigate the bright cyan wiper sweep in view 5 and visible bands in views 1 and 2. Verify live driving and audio separately.
 
 ## Resume the right checkout
 
@@ -42,8 +42,8 @@ The Debian baseline was Rally `d0e41d0`, Aether 0.1025.0, Ae3D `42be86e1` and ae
 ./port-ae3d/build.sh
 ```
 
-4. **Known startup blocker** — [main.ae](port-ae3d/src/main.ae) immediately calls `fs.readlink("/proc/self/exe")` and exits on failure. Resolve the actual executable directory on Darwin, keeping the Linux path and symlink behavior. The runtime expects `art/`, `effects/` and `resources/` beside the binary. Launching from the build directory alone cannot bypass the current early exit. Check for any earlier compiler or linker errors first.
-5. The game defaults to OpenGL. Select Vulkan explicitly. After fixing launch, run the following from the repo root. Check that the game is visible and drive with the arrow keys. Press H for controls and close the window before running the smoke test.
+4. [executable.c](port-ae3d/src/executable.c) resolves the executable through dyld on Darwin and procfs on Linux. Keep art, effects and resources beside the binary. On this Mac run `source port-ae3d/build/venv/bin/activate` before building or running smoke tests. For a fresh checkout create it with `python3 -m venv port-ae3d/build/venv` and install NumPy and Pillow there.
+5. The game defaults to OpenGL. Select Vulkan explicitly. Run the following from the repo root. Check that the game is visible and drive with the arrow keys. Press H for controls and close the window before running the smoke test.
 
 ```sh
 game="$PWD/port-ae3d/build/rally"

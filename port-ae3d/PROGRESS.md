@@ -177,3 +177,18 @@ The High lap on virgl took 71.29 s at 43.4 FPS and 239.997 Hz. Peak RSS was 386.
 On 27 December 2026, revision `d0e41d0` was the last verified playable build on Debian 12 amd64. The engine was Ae3D `42be86e1` with aephysics `a60db27` and Aether 0.1025.0. Native, browser physics, GLSL, SPIR-V generation, OpenGL smoke, exterior lighting and comparison viewer checks passed. No hardware Vulkan run was made.
 
 [package.sh](package.sh) built a portable tarball and a Debian package, about 46 MiB each. [check-package.sh](check-package.sh) verified SHA256SUMS, extracted both under `/tmp`, compared the executables and captured all five views across the two formats under Xvfb with an empty development environment and mesh caching disabled. APT simulated installation successfully. The package was not installed system-wide or published. The [build outputs](../README.md#debian-amd64-packages) live under the ignored `port-ae3d/build/dist/` on the Chromebook.
+
+## Mac hardware Vulkan · 27 December 2026
+
+Rally `559fc36`, macOS 27.4 arm64, Aether 0.1034.0, Ae3D f66c4b1a, aephysics d6fc4b99. The cube reported Apple M6 Vulkan 4x MSAA and Rally reported 1x. Native, controller, shader and five symlink smoke checks passed. Node matched 18,705 samples with maximum absolute error 9.72e-9 or less and 1,661 boundary heights within 2.462 mm.
+
+From the repository root reproduce the first of the [five matched captures](../HANDOVER.md#diagnose-what-the-mac-actually-renders) with
+
+```sh
+game="$PWD/port-ae3d/build/rally"
+shots="$PWD/port-ae3d/build/mac-vulkan"
+mkdir -p "$shots"
+(cd /tmp && AE3D_API=vulkan RALLY_QUALITY=2 RALLY_HUD=0 RALLY_VIEW=1 RALLY_CAPTURE_TICKS=360 AE3D_SNAPSHOT="$shots/1-360.png" "$game")
+```
+
+Views 1, 2 and 5 show gloves, instruments and dashboard. View 3 has visible rear lamps and less spray than Debian OpenGL. View 4 shows spokes and suspension against a darker studio. The first conspicuous discrepancy is the striped wiper sweep, especially the bright teal arc in view 5. Keyboard driving, audible output and Linux startup remain unverified in this pass.

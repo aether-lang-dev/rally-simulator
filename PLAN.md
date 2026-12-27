@@ -1,6 +1,6 @@
 # Rally native port roadmap
 
-Updated 27 December 2026 on `aether-port`. Last verified playable revision **`d0e41d0`** on Debian 12 amd64. **Next up is macOS launch and hardware Vulkan through MoltenVK.** Start with the [Mac handover](HANDOVER.md).
+Updated 27 December 2026 on `aether-port`. Last verified playable revision **`d0e41d0`** on Debian 12 amd64. Mac Vulkan captures verified at `559fc36` on Apple M6. **Next check wet glass and live driving.** Start with the [Mac handover](HANDOVER.md).
 
 ## Completed on the Chromebook
 
@@ -17,8 +17,8 @@ The last High lap on virgl averaged **43.4 FPS and 239.997 Hz** over 71.29 secon
 
 ## Remaining work in order
 
-1. **Launch on the Mac.** Record the actual machine, toolchain and engine revisions. Check an Ae3D Vulkan example, then build Rally and make asset discovery portable. Pass when a native executable launched outside the checkout renders a visible driving frame with assets and sound. Keep Linux launch working.
-2. **Establish the Vulkan baseline.** Run all five views, inspect the dashboard, driver, wheels and rain, then save matched captures separately from the Linux references. Determine whether the [software Vulkan failure](GAPS.md#ae3d-rendering) reproduces on the Mac. Record the result even if it does not.
+1. **Verify live input and sound.** Launch from outside the checkout and symlink smoke tests passed on Mac. Retest Linux startup after the path change.
+2. **Investigate wet glass.** All five Mac poses rendered with visible geometry. Compare the bright sweep in view 5 and bands in views 1 and 2 with refraction disabled at the same ticks.
 3. **Close Vulkan visual gaps one at a time.** Prioritize any black or missing geometry, then pose, glass and wet road, lighting and vegetation. Compare the shared hooks against the OpenGL-only effects before assuming a backend bug. Keep the original browser and the Linux OpenGL path playable.
 4. **Measure on hardware.** Make the Linux lap profiler portable or report memory separately. Verify the 240 Hz clock, camera changes and grass recovery. Work towards a steady 60 FPS using comparable settings and frame-time percentiles. Test a physical controller when available. Existing controller checks inject inputs.
 5. **Polish and release.** Revisit the pale band at the far meadow, reflection approximations, startup cost and frame spikes. Retest Debian packaging after portability changes. Mac packaging and public release publication remain separate decisions.

@@ -2,7 +2,7 @@
 
 Tested on Linux with Aether 0.1025.0, Ae3D `42be86e1` and pinned aephysics `a60db27`. The port uses `ae3d.hud` directly and has no AetherUI dependency. The Vulkan and virgl measurements below are historical.
 
-See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. The Linux-only executable lookup and RSS probe are in Rally itself. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
+See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. Rally now resolves the executable on Darwin. The RSS probe remains Linux-only. Apple M6 Vulkan at `559fc36` did not reproduce the llvmpipe black cockpit. The wet glass shows pronounced sweep bands. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
 
 ## Aether
 
