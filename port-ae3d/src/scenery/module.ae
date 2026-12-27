@@ -30,6 +30,7 @@ struct Spot {
     root: Vec3
     size: float
     angle: float
+    spread: float
     kind: int
     bent: float
 }
@@ -63,6 +64,10 @@ add(g: *Grove, root: Vec3, kind: int, size: float, angle: float) {
     s.kind = kind
     s.size = size
     s.angle = angle
+    s.spread = size
+    if kind == PINE || kind == YOUNG {
+        s.spread = size*(0.935+0.135*sin(root.x*3.7+root.z*2.7))
+    }
     list.add_raw(g.spots,s as ptr)
 }
 
@@ -189,7 +194,7 @@ update(g: *Grove, center: Vec3, yaw: float, dt: float, level: int, studio: bool,
             close = 5.0+level as float
             middle = 9.0+level as float*2.0
             if s.kind == PINE { close = close+2.0 middle = middle+5.0 }
-            scale = core.vec3(s.size,s.size*(1.0-0.975*s.bent),s.size)
+            scale = core.vec3(s.spread,s.size*(1.0-0.975*s.bent),s.spread)
             if d2 > middle*middle {
                 place(g,s.kind+2,s.root,scale,s.angle)
             } else {
