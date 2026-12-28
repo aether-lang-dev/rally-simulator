@@ -32,6 +32,8 @@ Quality starts at High and drops after two consecutive 1.5-second intervals aver
 RALLY_VIEW=1 RALLY_PROFILE=1 ./port-ae3d/build/rally
 ```
 
+On macOS the game requests immediate presentation, paced to the primary display at startup. Use `AE3D_PRESENT=fifo` for display sync if you see tearing. FIFO can stall for a second on window visibility changes. Run `swift port-ae3d/tools/check_drawables.swift` on a Mac desktop to compare both paths.
+
 The profile shows rendered frames per second and simulation ticks per second separately. Run `python3 port-ae3d/tools/profile_lap.py` for a mixed-camera lap and grass recovery with frame percentiles and RSS. Vulkan can leave the dashboard and parts of the car black on software Mesa. See [the porting guide](PORTING_APPROACH.md), [progress](port-ae3d/PROGRESS.md) and [dependency gaps](GAPS.md).
 
 ### Debian amd64 packages

@@ -1,6 +1,6 @@
 # Rally native port roadmap
 
-Updated 27 December 2026 on `aether-port`. Last verified playable revision **`d0e41d0`** on Debian 12 amd64. Mac Vulkan captures verified at `ca25d71` on Apple M6. **Prioritize Vulkan on Metal, especially intermittent long frames.** Start with the [Mac handover](HANDOVER.md).
+Updated 27 December 2026 on `aether-port`. Last verified playable revision **`d0e41d0`** on Debian 12 amd64. Mac Vulkan presentation verified at `b9697bd` on Apple M6. **Prioritize Vulkan on Metal, especially intermittent long frames.** Start with the [Mac handover](HANDOVER.md).
 
 ## Completed on the Chromebook
 
@@ -17,7 +17,7 @@ The last High lap on virgl averaged **43.4 FPS and 239.997 Hz** over 71.29 secon
 
 ## Remaining work in order
 
-1. **Isolate the MoltenVK submission wait.** A 1029 ms frame spent 1017 ms in vkQueueSubmit. Compare Metal presentation traces across the observed 60 to 121 FPS transition. Verify the active presentation mode before comparing settings.
+1. **Check Mac display compatibility.** Immediate presentation paced at startup avoided the [FIFO drawable wait](port-ae3d/PROGRESS.md#mac-drawable-wait) on the 60 Hz ASUS. Check for tearing and verify other refresh rates and mixed displays. Monitor the separate 345 ms driving hitch with the regression’s section timings.
 2. **Verify live input and sound.** Mac symlink smoke tests passed. Retest Linux startup when available.
 3. **Close Vulkan visual gaps one at a time.** The extended forest, wet shoulders and procedural paint reflections are in place. Compare the remaining background hills and rear glass with the browser. Compare the shared hooks against the OpenGL-only effects before assuming a backend bug. Keep the original browser and the Linux OpenGL path playable.
 4. **Measure on hardware.** Repeat the portable lap and grass trials across quality settings. Work towards a steady 60 FPS using comparable settings and frame-time percentiles. Test a physical controller when available. Existing controller checks inject inputs.
