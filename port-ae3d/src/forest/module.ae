@@ -89,7 +89,7 @@ plant(m: *Model, p: Vec3, angle: float, half: float, height: float) {
     card(m,p,angle+core.PI*0.5,half,height)
 }
 
-// Four shrubs per metre in a 96 m section. Young firs have a separate
+// Two shrubs and at most one clump per side per metre in a 96 m section. Young firs have a separate
 // batch. The rigid trunks and their collision grid never enter this list.
 struct Patch {
     model: *Model
@@ -99,10 +99,10 @@ struct Patch {
     xmax: float
     zmin: float
     zmax: float
-    roots: Vec3[384]
-    height: float[384]
-    radius: float[384]
-    bent: float[384]
+    roots: Vec3[576]
+    height: float[576]
+    radius: float[576]
+    bent: float[576]
 }
 
 patch(patches: ptr, m: *Model) -> *Patch {
@@ -299,13 +299,15 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
                 // Clumps in the gap between the verge and the tree line.
                 // Keep the collision seed untouched and use the same bend
                 // path as the other ferns when the car leaves the road.
-                if simple_gl {
+                if simple_gl || hook != null {
                     clump = stage.noise(sample as float*0.12,37.0)
                     if clump > 0.46 {
                         scatter = stage.hash2(i,73+k)
                         root = point(t,i,side*(4.86+scatter*3.8))
                         if fabs(stage.project(t,root.x,root.z,i).lat) > 4.2 {
-                            scenery.add(grove,root,scenery.FERN,0.58+clump*1.19,scatter*stage.TAU)
+                            size = 0.58+clump*1.19
+                            if simple_gl { scenery.add(grove,root,scenery.FERN,size,scatter*stage.TAU) }
+                            else { soft_plant(low,root,scatter*stage.TAU,0.48*size,0.72*size) }
                         }
                     }
                 }

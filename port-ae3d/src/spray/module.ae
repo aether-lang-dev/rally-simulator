@@ -11,10 +11,13 @@ extern cos(x: float) -> float
 const COUNT = 240
 struct Wake {
     droplets: *Model
+    mist: bool
+    scales: float[240]
     xyz: float[720]
 }
 
-attach(e: *Engine, w: *Wake) {
+attach(e: *Engine, w: *Wake, mist: bool) {
+    w.mist = mist
     m = core.model_new()
     n = core.vec3(0.0,0.0,1.0)
     core.mesh_push_vertex(m.mesh,core.vec3(-0.5,-0.5,0.0),0.0,0.0,n)
@@ -25,6 +28,7 @@ attach(e: *Engine, w: *Wake) {
     core.mesh_push_triangle(m.mesh,0,2,3)
     core.model_set_texture(m,"art/mist.png")
     core.model_matte(m,0.64,0.71,0.74)
+    if mist { core.model_set_emissive(m,0.48,0.56,0.62,0.32) }
     core.model_set_casts_shadow(m,false)
     core.model_set_billboard(m,2)
     core.model_set_scale(m,0.32,0.21,1.0)
@@ -43,7 +47,9 @@ update(w: *Wake, car: *Vehicle, track: *Track, time: float, exterior: bool) {
     m.visible = exterior && car.vx > 2.0
     if !m.visible { return }
     speed = stage.clamp((car.vx-2.0)/20.0,0.0,1.0)
-    core.model_set_alpha(m,0.095*speed)
+    density = 0.095
+    if w.mist { density = 0.135 }
+    core.model_set_alpha(m,density*speed)
     sx = sin(car.yaw)
     cz = cos(car.yaw)
     windX = core.wind_direction_x()*core.wind_strength()
@@ -53,6 +59,13 @@ update(w: *Wake, car: *Vehicle, track: *Track, time: float, exterior: bool) {
         noise = ((i*127)%251) as float/251.0
         phase = time*1.8+((i*67)%241) as float/241.0
         age = (phase-floor(phase))*0.55
+        if w.mist {
+            // A compact jet at the tyre expands and thins in the wake.
+            life = age/0.55
+            w.scales[i] = 0.78+life*(1.2+noise)
+            opacity = (0.42+0.58*stage.smooth(0.0,0.24,life))*(1.0-life*life)
+            core.model_set_instance_extras(m,i,opacity,life,0.0)
+        }
         back = 1.57+age*car.vx*(0.35+0.45*noise)
         across = side*(0.76+age*(((i*97)%257) as float/257.0*4.8-1.12))+age*car.vy
         drift = age*age*(0.27+noise*0.63)
@@ -63,5 +76,6 @@ update(w: *Wake, car: *Vehicle, track: *Track, time: float, exterior: bool) {
         w.xyz[i*3+1] = stage.ground(track,x,z,car.index)+0.04+rise
         w.xyz[i*3+2] = z
     }
+    if w.mist { core.model_set_instance_scales(m,&w.scales[0],COUNT) }
     core.model_set_instance_positions(m,&w.xyz[0],COUNT)
 }

@@ -289,7 +289,12 @@ update(state: ptr, go: *GameObject, delta: float) {
     yaw = core.quat_rotate(car.yaw, up)
     tilt = core.quat_mul(core.quat_rotate(car.pitch, right), core.quat_rotate(-car.roll, core.vec3(0.0,0.0,1.0)))
     pose = core.quat_mul(yaw, tilt)
-    if r.hooks != null { vkstage.car(r.hooks,center,core.vec3(-sin(car.yaw),0.0,-cos(car.yaw))) }
+    if r.hooks != null {
+        light = daylight.sample(&r.track,car.x,car.z,car.yaw)
+        windows = core.vec3(light.left,light.upper,light.right)
+        if r.view == 4 { windows = core.vec3(1.0,1.0,1.0) }
+        vkstage.car(r.hooks,center,core.vec3(-sin(car.yaw),0.0,-cos(car.yaw)),windows)
+    }
     if r.reflections {
         // Ae3D intersects a horizontal sheet. Follow the road crown at the
         // visible wheel tracks, leaving the canopy fallback on steep grades.
@@ -921,7 +926,7 @@ main() {
     }
     studio.collect(&r.rig,scenedsl.models(race))
     objects = scenedsl.place(e,race)
-    spray.attach(e,&r.wake)
+    spray.attach(e,&r.wake,vk && core.env_int("RALLY_MIST",1) == 1)
     if simple_gl && core.env_int("RALLY_MIST",1) == 1 { core.model_set_shader(r.wake.droplets,surfaces.mist()) }
     w = weather.new(e)
     weather.set(w,weather.RAIN,0.78)

@@ -30,6 +30,7 @@ stage_hooks() -> *LitHooks {
     cuffL = splat3(0.0)
     cuffR = splat3(0.0)
     hideHead = 0
+    windows = splat3(1.0)
     vehicle = splat3(0.0)
     forward = splat3(0.0)
     return lithooks.hooks("rally_stage") {
@@ -79,6 +80,10 @@ stage_hooks() -> *LitHooks {
             albedo = s.albedo
             sky = clamp(0.48+0.42*s.normal.y-0.12*s.normal.z,0.0,1.0)
             fill = vec3(0.87,0.94,1.0)*(0.13+0.79*sky)
+            // Blend the two side windows in car space as the stage turns.
+            side = s.normal.z*forward.x-s.normal.x*forward.z
+            sideLight = mix(windows.x,windows.z,0.5+0.5*side)
+            fill = fill*mix(sideLight,windows.y,sky)
             glow = albedo*fill
             if abs(kind-ROAD)<0.5 {
                 road = wet_asphalt(s.uv,s.eye-s.position,albedo,s.normal.x,s.normal.z,albedo.y,s.eye,vehicle,forward)
@@ -87,7 +92,9 @@ stage_hooks() -> *LitHooks {
             } else if abs(kind-LEAVES)<0.5 {
                 shade = 0.78+0.19*sin(0.46*s.position.x+0.29*s.position.z)
                 albedo = albedo*shade*mix(0.32,0.94,s.uv.y)*vec3(0.85,1.0,0.94)
-                glow = albedo*0.45
+                // Warmer light through the crown, cool shadow at the roots.
+                crown = smoothstep(0.08,0.93,s.uv.y)
+                glow = albedo*mix_v3(vec3(0.48,0.63,0.59),vec3(1.48,1.53,0.95),crown)
             } else if abs(kind-(-LEFT))<0.5 {
                 albedo = mix_v3(splat3(dot(albedo,vec3(0.3,0.6,0.1))),albedo,0.6)*0.52
                 if s.uv.y > 1.5 { albedo = vec3(0.047,0.051,0.057) }
@@ -96,7 +103,7 @@ stage_hooks() -> *LitHooks {
                 cell = floor_v3(vec3(s.data.x,s.data.y,s.data.z)*670.0)
                 grain = fract(52.982*fract(dot(cell,vec3(0.06711,0.00584,0.02137))))
                 seam = abs(s.data.z+0.565)
-                glow = fill*(0.10+0.04*grain)*(0.6+0.4*smoothstep(0.0006,0.003,seam))
+                glow = fill*(0.048+0.024*grain)*(0.6+0.4*smoothstep(0.0006,0.003,seam))
             } else if abs(kind-(-TRIM))<0.5 { glow = fill*0.062 }
             return HookSurface { albedo:albedo, normal:s.normal, rough:s.rough, metal:s.metal,
                 emissive:s.emissive+glow, alpha:s.alpha, position:s.position, uv:s.uv,
