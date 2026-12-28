@@ -61,16 +61,48 @@ func trial(control: Bool) throws {
     else { throw TrialError(reason: "No running game, inspect \(log.path)") }
     // FIFO can run smoothly at first, then fill its drawable pool.
     // Also exercise a transition well into the mixed-camera lap.
-    let driving = ProcessInfo.processInfo.systemUptime
-    for offset in control ? [0.0] : [0.0, 28.0] {
-        let delay = driving + offset - ProcessInfo.processInfo.systemUptime
-        if delay > 0 { Thread.sleep(forTimeInterval: delay) }
-        guard game.isRunning else { throw TrialError(reason: "Game exited early") }
-        app.hide()
-        Thread.sleep(forTimeInterval: 2)
-        app.unhide()
+    let clock = ProcessInfo.processInfo
+    let driving = clock.systemUptime
+    let events = control ? [0.0, 2.0] : [0.0, 2.0, 28.0, 30.0]
+    var next = 0
+    // A separate descriptor observes flushed samples without moving
+    // the child's write offset. Sample only after the test budget is lost.
+    let reader = try FileHandle(forReadingFrom: log)
+    defer { try? reader.close() }
+    var size = try reader.seekToEnd()
+    var progress = driving
+    var sampler: Process?
+    let capture = !control || CommandLine.arguments.contains("--sample-control")
+    let trace = build.appendingPathComponent("hitch-\(name)-\(game.processIdentifier)")
+    while game.isRunning && Date() < deadline {
+        let now = clock.systemUptime
+        if next < events.count && now - driving >= events[next] {
+            if next.isMultiple(of: 2) { app.hide() } else { app.unhide() }
+            next += 1
+        }
+        let end = try reader.seekToEnd()
+        if end != size {
+            size = end
+            progress = now
+        } else if capture && sampler == nil && now - progress >= 0.1 && game.isRunning {
+            let sample = Process()
+            sample.executableURL = URL(fileURLWithPath: "/usr/bin/sample")
+            sample.arguments = [String(game.processIdentifier), "1", "2", "-file",
+                                trace.appendingPathExtension("sample").path]
+            sampler = sample
+            print("No update at +\(now - driving) s, log byte \(size), sampling \(trace.path)")
+            do { try sample.run() }
+            catch { print("Stack sampling unavailable: \(error)") }
+        }
+        Thread.sleep(forTimeInterval: 0.01)
     }
-    while game.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+    if sampler?.isRunning == true { sampler?.waitUntilExit() }
+    if sampler != nil {
+        for file in [log, counters] {
+            try FileManager.default.copyItem(at: file, to: trace.appendingPathExtension(file.lastPathComponent))
+        }
+    }
+    guard next == events.count else { throw TrialError(reason: "Game ended before window events completed") }
     guard !game.isRunning, game.terminationStatus == 0 else {
         throw TrialError(reason: "Trial failed, inspect \(log.path)")
     }

@@ -45,6 +45,7 @@ extern exp(x: float) -> float
 extern sin(x: float) -> float
 extern cos(x: float) -> float
 extern exit(code: int)
+extern fflush(stream: ptr) -> int
 
 struct Rally {
     body: *Model
@@ -275,6 +276,8 @@ update(state: ptr, go: *GameObject, delta: float) {
     car = &r.sim.car
     if r.lapTest > 0 && r.swaps == 2 {
         println("sample ${raw*1000.0} ${ticks} ${r.view} ${car.s} ${car.lat}")
+        // The desktop watchdog must see progress before the next render.
+        fflush(null)
         if car.last_lap > 0.0 || (r.lapTest == 2 && r.time >= 6.0) {
             println("finish ${car.last_lap} ${car.lat}")
             engine.stop(e)

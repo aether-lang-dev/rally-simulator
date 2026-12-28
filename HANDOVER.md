@@ -4,7 +4,7 @@
 
 **Mac checkpoint** — Rally `b9697bd`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `f66c4b1a`, aephysics `d6fc4b99` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the primary display at startup. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
 
-Inspect build/drawable-paced.log and build/drawable-paced.mvk.log if the separate cluster of shorter hitches around 54 s returns. Check for tearing on other displays, particularly when moving the game between monitors. Verify live input and audio separately. Trees now fade in place. Check the distant crowns at chase ticks 5280, 5520, 5760, 6000 and 6240.
+If the separate 345 ms hitch returns, check [the stack capture procedure](port-ae3d/PROGRESS.md#short-hitch-investigation). The Mac regression saves a sample and both logs under build/hitch-paced-PID when the game stops reporting progress for 100 ms. Check for tearing on other displays, particularly when moving the game between monitors. Verify live input and audio separately. Trees now fade in place. Check the distant crowns at chase ticks 5280, 5520, 5760, 6000 and 6240.
 
 ## Resume the right checkout
 

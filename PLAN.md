@@ -17,7 +17,7 @@ The last High lap on virgl averaged **43.4 FPS and 239.997 Hz** over 71.29 secon
 
 ## Remaining work in order
 
-1. **Check Mac display compatibility.** Immediate presentation paced at startup avoided the [FIFO drawable wait](port-ae3d/PROGRESS.md#mac-drawable-wait) on the 60 Hz ASUS. Check for tearing and verify other refresh rates and mixed displays. Monitor the separate 345 ms driving hitch with the regression’s section timings.
+1. **Check Mac display compatibility.** Immediate presentation paced at startup avoided the [FIFO drawable wait](port-ae3d/PROGRESS.md#mac-drawable-wait) on the 60 Hz ASUS. Check for tearing and verify other refresh rates and mixed displays. The 345 ms hitch is unresolved. Correlate the next automatic stack sample with the slow-frame sections and Metal counters before changing rendering quality.
 2. **Verify live input and sound.** Mac symlink smoke tests passed. Retest Linux startup when available.
 3. **Close Vulkan visual gaps one at a time.** The extended forest, wet shoulders and procedural paint reflections are in place. Compare the remaining background hills and rear glass with the browser. Compare the shared hooks against the OpenGL-only effects before assuming a backend bug. Keep the original browser and the Linux OpenGL path playable.
 4. **Measure on hardware.** Repeat the portable lap and grass trials across quality settings. Work towards a steady 60 FPS using comparable settings and frame-time percentiles. Test a physical controller when available. Existing controller checks inject inputs.
