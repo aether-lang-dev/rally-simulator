@@ -192,3 +192,9 @@ mkdir -p "$shots"
 ```
 
 Views 1, 2 and 5 show gloves, instruments and dashboard. View 3 has visible rear lamps and less spray than Debian OpenGL. View 4 shows spokes and suspension against a darker studio. The first conspicuous discrepancy is the striped wiper sweep, especially the bright teal arc in view 5. Keyboard driving, audible output and Linux startup remain unverified in this pass.
+
+## MoltenVK wet glass and timing
+
+At `dec96e6`, launch with `./port-ae3d/build/rally` on macOS. With AE3D_API unset all five smoke views reported Vulkan on Apple M6. Matched captures in build/mac-wet compared with build/mac-vulkan and refraction-off controls in build/mac-no-refraction show much fainter bands in views 1 and 2 and a dark cleared arc in 5. The Node oracle matched all 18,705 samples.
+
+`RALLY_QUALITY=2 python3 port-ae3d/tools/profile_lap.py` measured 71.29 s, 113.6 FPS, 239.990 Hz, p50/p95/p99 of 8.4/9.5/16.8 ms and sampled peak RSS 388.6 MiB. View 1 had a 1027 ms frame at 75 m. Grass recovery passed at 49.6 FPS with a 1029 ms frame. A repeat passed at 60.1 FPS, worst 25 ms. Both reached 4.60 m offset. The cause of the stalls remains open.

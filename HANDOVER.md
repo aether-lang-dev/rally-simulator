@@ -2,7 +2,7 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**Mac checkpoint** — Rally `559fc36` built on macOS 27.4 arm64 with Aether 0.1034.0, Ae3D `f66c4b1a` and aephysics `d6fc4b99`. The cube and Rally reported Vulkan on Apple M6. All five views passed from a symlink and the matched poses rendered from /tmp. Next investigate the bright cyan wiper sweep in view 5 and visible bands in views 1 and 2. Verify live driving and audio separately.
+**Mac checkpoint** — Rally `559fc36` built on macOS 27.4 arm64 with Aether 0.1034.0, Ae3D `f66c4b1a` and aephysics `d6fc4b99`. The cube and Rally reported Vulkan on Apple M6. All five views passed from a symlink and the matched poses rendered from /tmp. At `dec96e6` Vulkan is the Mac default and the sweep is subdued. Next trace intermittent one-second frames in the High lap and grass trials. See the [Mac measurements](port-ae3d/PROGRESS.md#moltenvk-wet-glass-and-timing). Verify live driving and audio separately.
 
 ## Resume the right checkout
 
@@ -43,7 +43,7 @@ The Debian baseline was Rally `d0e41d0`, Aether 0.1025.0, Ae3D `42be86e1` and ae
 ```
 
 4. [executable.c](port-ae3d/src/executable.c) resolves the executable through dyld on Darwin and procfs on Linux. Keep art, effects and resources beside the binary. On this Mac run `source port-ae3d/build/venv/bin/activate` before building or running smoke tests. For a fresh checkout create it with `python3 -m venv port-ae3d/build/venv` and install NumPy and Pillow there.
-5. The game defaults to OpenGL. Select Vulkan explicitly. Run the following from the repo root. Check that the game is visible and drive with the arrow keys. Press H for controls and close the window before running the smoke test.
+5. The game defaults to Vulkan on macOS. The explicit setting below also works on Linux. Run the following from the repo root. Check that the game is visible and drive with the arrow keys. Press H for controls and close the window before running the smoke test.
 
 ```sh
 game="$PWD/port-ae3d/build/rally"
@@ -58,7 +58,7 @@ Linux software Vulkan on llvmpipe showed a black lower cockpit in views 1, 2 and
 Capture the same five poses in a separate directory. Use an absolute output path because Rally changes its working directory.
 
 ```sh
-shots="$PWD/port-ae3d/build/mac-vulkan"
+shots="$PWD/port-ae3d/build/mac-wet"
 mkdir -p "$shots"
 for pair in 1-360 2-2400 3-5760 4-0 5-360; do
     AE3D_API=vulkan RALLY_QUALITY=2 RALLY_HUD=0 \
@@ -72,7 +72,7 @@ Compare against [the five reference pairs](port-ae3d/visual/README.md). Check th
 - [rallyhooks](port-ae3d/src/rallyhooks/module.ae) and [vkstage](port-ae3d/src/vkstage/module.ae) share one LitHooks object to control pipeline memory. Preserve the UV encoding for material IDs and skin weights.
 - [generate-spirv.sh](port-ae3d/generate-spirv.sh) regenerates the ignored `src/rallyspirv/module.ae` before linking. Rebuild after changing quotes or the engine. Compiling SPIR-V alone does not validate a rendered frame.
 - Search for `simple_gl` in [main.ae](port-ae3d/src/main.ae). The exterior camera, lacquer, studio grid and instanced forest have OpenGL-specific paths. See [the shader reference](PORTING_APPROACH.md#vulkan-shaders).
-- [profile_lap.py](port-ae3d/tools/profile_lap.py) reads Linux `/proc/<pid>/status`. Its missing-file path stops the trial and can kill the child. Until ported, use `AE3D_API=vulkan RALLY_QUALITY=2 AE3D_FRAMES=600 ./port-ae3d/profile.sh` for short runs. Keep Debian packaging and Xvfb checks on Linux.
+- Run `RALLY_QUALITY=2 python3 port-ae3d/tools/profile_lap.py` for a full lap and grass recovery. Mac RSS is sampled with ps roughly every 100 ms, so transient peaks can be missed. Keep Debian packaging and Xvfb checks on Linux.
 
 ## Evidence to preserve
 

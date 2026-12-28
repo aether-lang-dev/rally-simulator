@@ -12,9 +12,9 @@ I drove the course by hand and checked the steering, brakes and handbrake.
 
 [Current roadmap](PLAN.md) · [Mac handover](HANDOVER.md) · [Porting approach](PORTING_APPROACH.md) · [Progress log](port-ae3d/PROGRESS.md) · [Dependency gaps](GAPS.md)
 
-Debian amd64 OpenGL is the verified desktop target. macOS launch and hardware Vulkan are the next workstream.
+macOS defaults to Vulkan through MoltenVK on Metal, tested on Apple M6 with Aether 0.1034.0. Debian amd64 defaults to OpenGL. Set `AE3D_API` to override the platform default.
 
-The Debian x86-64 build runs the game and 240 Hz simulation in one native process. From the repository root, launch an existing build with
+The native build runs the game and 240 Hz simulation in one native process. From the repository root, launch an existing build with
 
 ```sh
 ./port-ae3d/build/rally
@@ -32,7 +32,7 @@ Quality starts at High and drops after two consecutive 1.5-second intervals aver
 RALLY_VIEW=1 RALLY_PROFILE=1 ./port-ae3d/build/rally
 ```
 
-The profile shows rendered frames per second and simulation ticks per second separately. OpenGL is the recommended default. Experimental `AE3D_API=vulkan` can leave the dashboard and parts of the car black on software Mesa. See [the porting guide](PORTING_APPROACH.md), [progress](port-ae3d/PROGRESS.md) and [dependency gaps](GAPS.md).
+The profile shows rendered frames per second and simulation ticks per second separately. Run `python3 port-ae3d/tools/profile_lap.py` for a mixed-camera lap and grass recovery with frame percentiles and RSS. Vulkan can leave the dashboard and parts of the car black on software Mesa. See [the porting guide](PORTING_APPROACH.md), [progress](port-ae3d/PROGRESS.md) and [dependency gaps](GAPS.md).
 
 ### Debian amd64 packages
 
