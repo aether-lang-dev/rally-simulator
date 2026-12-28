@@ -35,6 +35,11 @@ def trial(mode, name):
         env.pop(key, None)
     env.update(RALLY_PROFILE="1", RALLY_BENCH="0", RALLY_LAP_TEST=str(mode),
                AE3D_START_TIMES="1", RALLY_QUALITY=env.get("RALLY_QUALITY", "2"))
+    # Keep engine CPU and GPU sections for the slowest frames, including
+    # early stalls after the two startup swaps. Allow uninstrumented runs.
+    env.setdefault("AE3D_PROFILE", "1")
+    env.setdefault("AE3D_PROFILE_FROM", "2")
+    env.setdefault("AE3D_PROFILE_WORST", "5")
     peak = 0
     deadline = time.monotonic() + 240
     with log.open("w") as out, subprocess.Popen(
@@ -54,6 +59,12 @@ def trial(mode, name):
     memory = f"{peak/1024:.1f} MiB" if peak else "unavailable"
     print(f"{name}  {kind} RSS {memory}  {log}")
     report(log.read_text().splitlines(), mode)
+
+
+def cadence(window):
+    if not window:
+        return "n/a"
+    return f"{len(window)*1000/sum(f[0] for f in window):.1f}"
 
 
 def report(lines, mode):
@@ -82,6 +93,19 @@ def report(lines, mode):
         print(f"View {view}  {len(subset)*1000/sum(subset):.1f} FPS  worst {max(subset):.1f} ms")
     worst = max(frames)
     print(f"Worst {worst[0]:.1f} ms in view {worst[2]} at {worst[3]:.0f} m")
+    for line in lines:
+        if line.startswith("slow 1 ") and ("frame=" in line or
+                line.startswith(("slow 1 vulkan:", "slow 1 frame: simulation:",
+                                 "slow 1 gpu: scene:"))):
+            print(line.split(" mean=")[0])
+    elapsed = 0.0
+    for i, (ms, _, view, distance) in enumerate(frames):
+        if ms >= 100:
+            before = cadence(frames[max(0, i-60):i])
+            after = cadence(frames[i+1:i+61])
+            print(f"Stall at {elapsed:.2f} s, view {view}, {distance:.0f} m, "
+                  f"{ms:.1f} ms, FPS before {before}, after {after}")
+        elapsed += ms / 1000
     windows = [int(line.split()[1]) for line in lines if line.startswith("rally: ")]
     if windows:
         print(f"Lowest reported interval {min(windows)} FPS")
