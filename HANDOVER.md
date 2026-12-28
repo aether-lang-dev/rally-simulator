@@ -2,7 +2,7 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**Mac checkpoint** — Rally `559fc36` built on macOS 27.4 arm64 with Aether 0.1034.0, Ae3D `f66c4b1a` and aephysics `d6fc4b99`. The cube and Rally reported Vulkan on Apple M6. All five views passed from a symlink and the matched poses rendered from /tmp. At `dec96e6` Vulkan is the Mac default and the sweep is subdued. At `6e95594` the Vulkan cockpit responds to canopy cover, verge clumps bend and tyre mist disperses. The original one-second stalls did not recur in the initial instrumented trials. See the [frame traces](port-ae3d/PROGRESS.md#vulkan-canopy-and-frame-traces). Verify live driving and audio separately.
+**Mac checkpoint** — Rally `559fc36` built on macOS 27.4 arm64 with Aether 0.1034.0, Ae3D `f66c4b1a` and aephysics `d6fc4b99`. The cube and Rally reported Vulkan on Apple M6. All five views passed from a symlink and the matched poses rendered from /tmp. At `dec96e6` Vulkan is the Mac default and the sweep is subdued. At `6e95594` the Vulkan cockpit responds to canopy cover, verge clumps bend and tyre mist disperses. At `ca25d71` compare the extended treeline, wet shoulders and bodywork at chase ticks 360, 2400, 5760, 10100 and 14526. The [one-second wait](port-ae3d/PROGRESS.md#vulkan-treeline-and-wet-surfaces) occurred inside vkQueueSubmit. Investigate the change in presentation cadence on Metal. Verify live driving and audio separately.
 
 ## Resume the right checkout
 
@@ -58,7 +58,7 @@ Linux software Vulkan on llvmpipe showed a black lower cockpit in views 1, 2 and
 Capture the same five poses in a separate directory. Use an absolute output path because Rally changes its working directory.
 
 ```sh
-shots="$PWD/port-ae3d/build/mac-canopy"
+shots="$PWD/port-ae3d/build/mac-finish"
 mkdir -p "$shots"
 for pair in 1-360 2-2400 3-5760 4-0 5-360; do
     AE3D_API=vulkan RALLY_QUALITY=2 RALLY_HUD=0 \
@@ -71,7 +71,7 @@ Compare against [the five reference pairs](port-ae3d/visual/README.md). Check th
 
 - [rallyhooks](port-ae3d/src/rallyhooks/module.ae) and [vkstage](port-ae3d/src/vkstage/module.ae) share one LitHooks object to control pipeline memory. Preserve the UV encoding for material IDs and skin weights.
 - [generate-spirv.sh](port-ae3d/generate-spirv.sh) regenerates the ignored `src/rallyspirv/module.ae` before linking. Rebuild after changing quotes or the engine. Compiling SPIR-V alone does not validate a rendered frame.
-- Search for `simple_gl` in [main.ae](port-ae3d/src/main.ae). The exterior camera, lacquer, studio grid and instanced forest have OpenGL-specific paths. See [the shader reference](PORTING_APPROACH.md#vulkan-shaders).
+- Search for `simple_gl` in [main.ae](port-ae3d/src/main.ae). The exterior camera, studio grid and instanced forest have OpenGL-specific paths. Both renderers share the procedural paint reflection. See [the shader reference](PORTING_APPROACH.md#vulkan-shaders).
 - Run `RALLY_QUALITY=2 python3 port-ae3d/tools/profile_lap.py` for a full lap and grass recovery. Save build/profile-lap.log and build/profile-grass.log before repeating a run. They include the five slowest engine frames by default. Compare the simulation, submission and GPU sections around any stall. Set `AE3D_PROFILE=0` for a control run. Mac RSS is sampled with ps roughly every 100 ms, so transient peaks can be missed. Keep Debian packaging and Xvfb checks on Linux.
 
 ## Evidence to preserve
