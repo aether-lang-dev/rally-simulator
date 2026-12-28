@@ -512,7 +512,10 @@ main() {
     if executable == null { println("Cannot resolve Rally executable path") exit(1) }
     problem = os.chdir(path.dirname(executable))
     if problem != "" { println(problem) exit(1) }
-    if os.getenv("AE3D_API") == null { os.setenv("AE3D_API","opengl") }
+    if os.getenv("AE3D_API") == null {
+        if os.platform() == "darwin" { os.setenv("AE3D_API","vulkan") }
+        else { os.setenv("AE3D_API","opengl") }
+    }
     // The executable starts in the asset directory, without the nested
     // build directory that would normally enable ae3d's OBJ parse cache.
     if os.getenv("AE3D_MESH_CACHE") == null {

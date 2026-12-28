@@ -31,6 +31,7 @@ rain(screen: Texture, origin: vec3, across: vec3, up: vec3, seconds: float, pivo
             clearPixel = vec4(rgb(clearPixel)*0.50+mid*0.32+endSample*0.18,1.0)
         }
         wetPixel = clearPixel
+        waterTrace = 0.0
         wx = x-0.10
         wy = y-pivotY
         reach = sqrt(wx*wx+wy*wy)
@@ -55,15 +56,24 @@ rain(screen: Texture, origin: vec3, across: vec3, up: vec3, seconds: float, pivo
             residue = fade*smoothstep(0.24,0.99,oldRidges)*exp(-0.85*older)
             smear = smear+0.38*residue
             film = fade*exp(-5.0*elapsed)+0.22*residue
+            waterTrace = 0.004*film+0.012*smear
             shift = vec2(wx*0.0026,wy*0.0046*vertical)*(smear/reach)
             blur = vec2(-wy*0.0028,wx*0.0050*vertical)*((film+0.52*smear)/reach)
             nearSample = rgb(texture(screen,uv+shift+blur))
             farSample = rgb(texture(screen,uv+shift-blur))
             veil = film*0.036+smear*0.105
+            // On Vulkan a constant additive veil lights up even an unlit
+            // pane. Scatter a fraction of the local light instead.
+            if vertical<0.0 {
+                veil = veil*(0.04+0.32*clearPixel.y)
+            }
             wetPixel = vec4(rgb(clearPixel)*0.30+(nearSample+farSample)*0.35+vec3(0.82,0.94,1.0)*veil,1.0)
         }
         if dropsOnly>0.5 {
             trail = abs(wetPixel.y-clearPixel.y)*1.25
+            // Show the water left by the blade, independent of scenery
+            // sampled across the two sides of a refracted edge.
+            if vertical<0.0 { trail = waterTrace }
             wetPixel = vec4(vec3(0.003,0.008,0.012)+vec3(0.30,0.95,0.92)*trail,1.0)
         }
         // Outside the rubber's reach, water moves along rays starting
