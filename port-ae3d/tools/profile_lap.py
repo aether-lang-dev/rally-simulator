@@ -1,12 +1,31 @@
 #!/usr/bin/env python3
-"""Run the native Linux game through a mixed-camera lap and a grass recovery."""
+"""Run the native game through a mixed-camera lap and a grass recovery."""
 import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 BUILD = Path(__file__).resolve().parents[1] / "build"
+
+
+def rss_kib(pid):
+    """Return Linux high-water RSS or a current macOS sample in KiB."""
+    try:
+        if sys.platform == "darwin":
+            sample = subprocess.run(
+                ["/bin/ps", "-o", "rss=", "-p", str(pid)],
+                capture_output=True, text=True)
+            return int(sample.stdout.strip() or "0")
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1])
+    except (OSError, ValueError):
+        # The process may exit between poll and sampling. Only poll
+        # determines when the run is complete.
+        pass
+    return 0
 
 
 def trial(mode, name):
@@ -24,19 +43,16 @@ def trial(mode, name):
             while game.poll() is None:
                 if time.monotonic() > deadline:
                     raise SystemExit(f"Timed out, inspect {log}")
-                try:
-                    for line in Path(f"/proc/{game.pid}/status").read_text().splitlines():
-                        if line.startswith("VmHWM:"):
-                            peak = max(peak, int(line.split()[1]))
-                except (ProcessLookupError, FileNotFoundError):
-                    break
+                peak = max(peak, rss_kib(game.pid))
                 time.sleep(0.1)
         finally:
             if game.poll() is None:
                 game.kill()
         if game.wait():
             raise SystemExit(f"Game failed, inspect {log}")
-    print(f"{name}  peak RSS {peak/1024:.1f} MiB  {log}")
+    kind = "sampled peak" if sys.platform == "darwin" else "peak"
+    memory = f"{peak/1024:.1f} MiB" if peak else "unavailable"
+    print(f"{name}  {kind} RSS {memory}  {log}")
     report(log.read_text().splitlines(), mode)
 
 
