@@ -28,6 +28,7 @@ import ae3d.gpu
 import std.list
 import ae3d.core
 import ae3d.engine
+import ae3d.vktargets
 import ae3d.behaviour
 import ae3d.platform
 import ae3d.input
@@ -150,9 +151,20 @@ sounds(r: *Rally) {
 }
 
 start(state: ptr, go: *GameObject) {
-    cam = engine.camera(engine.of(go))
-    core.camera_set_near(cam, 0.04)
+    e = engine.of(go)
     r = state as *Rally
+    // GLFW knows the primary display rate once the window is live.
+    // Pace immediate presentation here. A caller can override either knob.
+    if os.platform() == "darwin" && core.text(os.getenv("AE3D_API")) == "vulkan" {
+        mode = engine.active_present(e)
+        hz = platform.monitor_refresh()
+        if hz > 0 && os.getenv("AE3D_PRESENT") == null && os.getenv("AE3D_FRAME_CAP") == null {
+            engine.set_frame_cap(e,hz)
+        }
+        if r.profile { println("startup present ${mode} monitor_hz ${hz} frame_cap ${engine.frame_cap(e)}") }
+    }
+    cam = engine.camera(e)
+    core.camera_set_near(cam, 0.04)
     if r.hooks != null { core.camera_set_far(cam, 155.0) }
     else { core.camera_set_far(cam, 105.0) }
 }
@@ -529,6 +541,11 @@ main() {
         os.setenv("AE3D_MESH_CACHE","cache/meshes")
     }
     e = engine.new()
+    // On MoltenVK a visibility change can block FIFO nextDrawable for
+    // a second, even with a frame cap. Keep display pacing in Ae3D.
+    if os.platform() == "darwin" && core.text(os.getenv("AE3D_API")) == "vulkan" && os.getenv("AE3D_PRESENT") == null {
+        engine.set_present(e,vktargets.PRESENT_IMMEDIATE)
+    }
     // virgl can stall for hundreds of milliseconds on a synced swap.
     // Pace with the engine clock and honour explicit display preferences.
     if core.text(os.getenv("AE3D_API")) == "opengl" && core.env_int("RALLY_VSYNC",0) == 0 {
