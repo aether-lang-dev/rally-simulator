@@ -8,7 +8,12 @@ import rallyspirv
 // Offset the integer UV tile once, before upload. Keep each glove's
 // weights private even if the asset loader shared their source mesh.
 attach(m: *Model, hook: *LitHooks, tile: float) {
-    if tile != rallyhooks.LEAVES {
+    if tile == rallyhooks.LEAVES {
+        // Mark the cards as fading so Ae3D skips its texture-only depth
+        // prepass. Otherwise discarded canopy pixels still occlude the sky.
+        // Start at one coverage step and let the surface hook vary it by range.
+        core.model_set_fade(m,1.0/65536.0)
+    } else {
         if core.model_mesh_users(m) > 1 { core.model_set_mesh(m,geometry.mesh_clone(m.mesh)) }
         for i in 0..geometry.mesh_vertex_count(m.mesh) {
             u = tile

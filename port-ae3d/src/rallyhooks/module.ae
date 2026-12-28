@@ -5,7 +5,7 @@ import std.quote
 import ae3d.lithooks
 import ae3d.lithooks (LitHooks)
 import ae3d.shaders.lit (HookVertex, HookSurface)
-import ae3d.shaderlib (vec2, vec3, vec4, zero_mat4, mul_m3, splat3, mix_v3, floor, floor_v2, fract, fract_v2, clamp, dot, sin, mix, smoothstep, abs, floor_v3, normalize, length_v2)
+import ae3d.shaderlib (vec2, vec3, vec4, zero_mat4, mul_m3, splat3, mix_v3, floor, floor_v2, fract, fract_v2, clamp, dot, sin, mix, smoothstep, abs, floor_v3, normalize, length_v2, frag_coord, discard)
 import cabinshader (helmet, sleeve, alignBone)
 import surfaces (wet_asphalt, rain_reflection)
 
@@ -77,11 +77,6 @@ stage_hooks() -> *LitHooks {
                     moved = moved+mul_m3(rightBasis,alignBone(d,axis,cuffR)-d)*weight
                 }
                 coords = vec2(fract(v.uv.x),v.uv.y)
-            } else {
-                // Lower leaf cards behind the terrain before the 155 m
-                // clipping plane can cut a narrow slice out of a crown.
-                reach = length_v2(vec2(v.position.x-v.eye.x,v.position.z-v.eye.z))
-                moved = moved-vec3(0.0,34.0*smoothstep(103.0,145.0,reach),0.0)
             }
             return HookVertex { position:moved, normal:v.normal, uv:coords, colour:v.colour, paint:v.paint,
                 local:v.local, origin:v.origin, extras:v.extras, eye:v.eye, time:v.time, wind:v.wind, data:vec4(v.local,kind) }
@@ -118,6 +113,14 @@ stage_hooks() -> *LitHooks {
                 if abs(kind+REAR_GLASS)<0.5 { strength = 0.78 }
                 glow = reflection*(strength*mix(sideLight,windows.y,sky))
             } else if abs(kind-LEAVES)<0.5 {
+                // Keep the roots and crown fixed. Fade cutout coverage
+                // with a stable screen-space threshold before the far plane.
+                reach = length_v2(vec2(s.position.x-s.eye.x,s.position.z-s.eye.z))
+                if reach > 103.0 {
+                    fc = frag_coord()
+                    threshold = fract(52.982*fract(0.06711*fc.x+0.00584*fc.y))
+                    if threshold < smoothstep(103.0,145.0,reach) { discard() }
+                }
                 shade = 0.78+0.19*sin(0.46*s.position.x+0.29*s.position.z)
                 albedo = albedo*shade*mix(0.32,0.94,s.uv.y)*vec3(0.85,1.0,0.94)
                 // Warmer light through the crown, cool shadow at the roots.
