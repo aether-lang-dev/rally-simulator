@@ -12,7 +12,7 @@ attach(m: *Model, hook: *LitHooks, tile: float) {
         if core.model_mesh_users(m) > 1 { core.model_set_mesh(m,geometry.mesh_clone(m.mesh)) }
         for i in 0..geometry.mesh_vertex_count(m.mesh) {
             u = tile
-            if tile >= -rallyhooks.RIGHT { u = u+geometry.mesh_u(m.mesh,i) }
+            if tile >= -rallyhooks.RIGHT || tile == -rallyhooks.SHOULDER { u = u+geometry.mesh_u(m.mesh,i) }
             geometry.mesh_set_uv(m.mesh,i,u,geometry.mesh_v(m.mesh,i))
         }
     }

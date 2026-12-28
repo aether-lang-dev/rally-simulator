@@ -5,9 +5,9 @@ import std.quote
 import ae3d.lithooks
 import ae3d.lithooks (LitHooks)
 import ae3d.shaders.lit (HookVertex, HookSurface)
-import ae3d.shaderlib (vec2, vec3, vec4, zero_mat4, mul_m3, splat3, mix_v3, floor, floor_v2, fract, fract_v2, clamp, dot, sin, mix, smoothstep, abs, floor_v3)
+import ae3d.shaderlib (vec2, vec3, vec4, zero_mat4, mul_m3, splat3, mix_v3, floor, floor_v2, fract, fract_v2, clamp, dot, sin, mix, smoothstep, abs, floor_v3, normalize, length_v2)
 import cabinshader (helmet, sleeve, alignBone)
-import surfaces (wet_asphalt)
+import surfaces (wet_asphalt, rain_reflection)
 
 const LEAVES = 0.0
 const ROAD = 2.0
@@ -16,6 +16,9 @@ const LEFT = 260.0
 const RIGHT = 520.0
 const DASH = 530.0
 const TRIM = 540.0
+const SHOULDER = 550.0
+const PAINT = 560.0
+const REAR_GLASS = 570.0
 
 stage_hooks() -> *LitHooks {
     bodyBasis = zero_mat4()
@@ -55,6 +58,9 @@ stage_hooks() -> *LitHooks {
             } else if v.uv.x > 1.0 {
                 kind = ROAD
                 coords = vec2(v.uv.x-ROAD,v.uv.y)
+            } else if abs(v.uv.x+SHOULDER)<2.0 {
+                kind = -SHOULDER
+                coords = vec2(v.uv.x+SHOULDER,v.uv.y)
             } else if v.uv.x < (-RIGHT) {
                 kind = v.uv.x
                 coords = vec2(0.0,0.0)
@@ -71,6 +77,11 @@ stage_hooks() -> *LitHooks {
                     moved = moved+mul_m3(rightBasis,alignBone(d,axis,cuffR)-d)*weight
                 }
                 coords = vec2(fract(v.uv.x),v.uv.y)
+            } else {
+                // Lower leaf cards behind the terrain before the 155 m
+                // clipping plane can cut a narrow slice out of a crown.
+                reach = length_v2(vec2(v.position.x-v.eye.x,v.position.z-v.eye.z))
+                moved = moved-vec3(0.0,34.0*smoothstep(103.0,145.0,reach),0.0)
             }
             return HookVertex { position:moved, normal:v.normal, uv:coords, colour:v.colour, paint:v.paint,
                 local:v.local, origin:v.origin, extras:v.extras, eye:v.eye, time:v.time, wind:v.wind, data:vec4(v.local,kind) }
@@ -89,6 +100,23 @@ stage_hooks() -> *LitHooks {
                 road = wet_asphalt(s.uv,s.eye-s.position,albedo,s.normal.x,s.normal.z,albedo.y,s.eye,vehicle,forward)
                 glow = road*0.85
                 albedo = albedo*0.3
+            } else if abs(kind+SHOULDER)<0.5 {
+                // The inner edge shares the asphalt film. Exposed grit
+                // breaks up the reflection as water drains into the ditch.
+                edge = smoothstep(1.375,1.775,abs(s.uv.x))
+                level = 0.46+0.23*sin(4.27*s.uv.y)+0.14*sin(13.1*s.uv.y)
+                grit = clamp((albedo.y-0.055)*12.0,-0.38,0.45)
+                wet = 1.0-smoothstep(level-0.26,level+0.28,edge+grit)
+                grazing = 1.0-clamp(abs(normalize(s.eye-s.position).y),0.0,1.0)
+                gravel = albedo*vec3(1.05,0.91,0.74)*(1.0+grit)
+                albedo = gravel*(0.86-0.32*wet)
+                glow = gravel*0.31+vec3(0.065,0.082,0.097)*(wet*grazing*grazing)
+            } else if abs(kind+PAINT)<0.5 || abs(kind+REAR_GLASS)<0.5 {
+                look = normalize(s.eye-s.position)
+                reflection = rain_reflection(normalize(s.normal),look,vec3(s.data.x,s.data.y,s.data.z))
+                strength = 0.82
+                if abs(kind+REAR_GLASS)<0.5 { strength = 0.78 }
+                glow = reflection*(strength*mix(sideLight,windows.y,sky))
             } else if abs(kind-LEAVES)<0.5 {
                 shade = 0.78+0.19*sin(0.46*s.position.x+0.29*s.position.z)
                 albedo = albedo*shade*mix(0.32,0.94,s.uv.y)*vec3(0.85,1.0,0.94)

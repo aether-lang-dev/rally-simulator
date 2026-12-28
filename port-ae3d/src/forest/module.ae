@@ -322,6 +322,20 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
                         else { soft_plant(young,p,f*6.28,0.40*h,h) }
                     }
                 }
+                // Break up the far skyline behind clearings. Independent
+                // hashes keep these distant cards out of the collision RNG.
+                if hook != null && i%3 == k {
+                    for row in 0..2 {
+                        band = stage.noise(sample as float/31.0,81.0+row as float)
+                        scatter = stage.hash2(i,301+row+2*k)
+                        distance = 43.0+18.0*row as float+scatter*12.0
+                        root = point(t,i,side*distance)
+                        if band > 0.26 && fabs(fabs(stage.project(t,root.x,root.z,i).lat)-distance) < 1.2 {
+                            height = 7.0+13.0*band+8.0*stage.hash2(i,431+row)
+                            plant(trees,root,scatter*stage.TAU,height*(0.15+0.09*scatter),height)
+                        }
+                    }
+                }
                 if i%2 == 0 {
                     for j in 0..4 {
                         seed = seed*16807%65521
@@ -352,6 +366,7 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
             core.model_set_shader(gravel,loose)
         } else if hook != null {
             vkstage.attach(road,hook,rallyhooks.ROAD)
+            vkstage.attach(gravel,hook,-rallyhooks.SHOULDER)
             vkstage.attach(trees,hook,rallyhooks.LEAVES)
             vkstage.attach(saplings,hook,rallyhooks.LEAVES)
             vkstage.attach(shrubs,hook,rallyhooks.LEAVES)

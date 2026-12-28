@@ -152,7 +152,9 @@ sounds(r: *Rally) {
 start(state: ptr, go: *GameObject) {
     cam = engine.camera(engine.of(go))
     core.camera_set_near(cam, 0.04)
-    core.camera_set_far(cam, 105.0)
+    r = state as *Rally
+    if r.hooks != null { core.camera_set_far(cam, 155.0) }
+    else { core.camera_set_far(cam, 105.0) }
 }
 
 inside_view(view: int) -> bool { return view == 1 || view == 2 || view == 5 }
@@ -616,6 +618,12 @@ main() {
                     }
                     core.model_set_shader(backlight.model as *Model,finish)
                     core.model_set_uniform_float(backlight.model as *Model,"rearGlass",1.0)
+                }
+                if vk {
+                    for panel in 0..3 {
+                        vkstage.attach(r.outside[panel] as *Model,r.hooks,-rallyhooks.PAINT)
+                    }
+                    vkstage.attach(backlight.model as *Model,r.hooks,-rallyhooks.REAR_GLASS)
                 }
                 group("Rear demister") {
                     position(0.0,1.19,1.203)

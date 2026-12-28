@@ -355,7 +355,22 @@ struct Coachwork {
     localPoint: vec3
 }
 
-// Keep rain beads fixed to the shell as the reflected horizon moves.
+// Shared procedural environment. The world-space reflection moves with
+// the camera while droplets stay fixed in the panel's local coordinates.
+@quotable
+rain_reflection(n: vec3, look: vec3, p: vec3) -> vec3 {
+    ray = reflect(look*(-1.0),n)
+    rim = pow(1.0-clamp(abs(dot(n,look)),0.0,1.0),4.0)
+    az = atan2(ray.x,ray.z)
+    trees = 0.17+0.067*sin(az*23.0)+0.046*sin(az*61.0)+0.022*sin(az*103.0)
+    sky = smoothstep(trees-0.09,trees+0.11,ray.y)
+    grain = fract(sin(floor(p.x*93.0)*12.9898+floor((p.y-p.z)*80.0)*78.233)*43758.54)
+    beads = smoothstep(0.92,1.0,grain)
+    shine = 0.048+0.18*rim+0.024*beads
+    reflection = mix_v3(vec3(0.046,0.082,0.065),vec3(0.69,0.80,0.86),sky)
+    return reflection*shine+vec3(0.014,0.016,0.018)*beads
+}
+
 lacquer() -> Shader {
     model = zero_mat4()
     viewProjection = zero_mat4()
@@ -370,19 +385,9 @@ lacquer() -> Shader {
     ps = fragment("wet_finish") quote | f: Coachwork | {
         n = normalize(f.facing)
         look = normalize(f.eye)
-        ray = reflect(look*(-1.0),n)
-        rim = pow(1.0-clamp(abs(dot(n,look)),0.0,1.0),4.0)
-        az = atan2(ray.x,ray.z)
-        trees = 0.17+0.067*sin(az*23.0)+0.046*sin(az*61.0)+0.022*sin(az*103.0)
-        sky = smoothstep(trees-0.09,trees+0.11,ray.y)
-        p = f.localPoint
-        grain = fract(sin(floor(p.x*93.0)*12.9898+floor((p.y-p.z)*80.0)*78.233)*43758.54)
-        beads = smoothstep(0.92,1.0,grain)
         light = 0.68+0.35*n.y-0.12*n.x
         base = mix_v3(diffuseColor*light,vec3(0.013,0.023,0.029),rearGlass)
-        shine = 0.048+0.18*rim+0.024*beads
-        reflection = mix_v3(vec3(0.046,0.082,0.065),vec3(0.69,0.80,0.86),sky)
-        return vec4(base+reflection*shine+vec3(0.014,0.016,0.018)*beads,1.0)
+        return vec4(base+rain_reflection(n,look,f.localPoint),1.0)
     }
     return pair(vs,ps)
 }
