@@ -2,7 +2,7 @@
 
 Tested on Linux with Aether 0.1025.0, Ae3D `42be86e1` and pinned aephysics `a60db27`. The port uses `ae3d.hud` directly and has no AetherUI dependency. The Vulkan and virgl measurements below are historical.
 
-See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. Rally now resolves the executable on Darwin. The profiler samples RSS on macOS and reads the kernel high-water mark on Linux. Apple M6 Vulkan at `559fc36` did not reproduce the llvmpipe black cockpit. Vulkan sweep bands were reduced in `9d67520`. Intermittent long frames remain unattributed. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
+See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. Rally now resolves the executable on Darwin. The profiler samples RSS on macOS and reads the kernel high-water mark on Linux. Apple M6 Vulkan at `559fc36` did not reproduce the llvmpipe black cockpit. Vulkan sweep bands were reduced in `9d67520`. Intermittent long frames remain unattributed. Rally now retains Ae3D section timings for the five slowest frames per trial. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
 
 ## Aether
 

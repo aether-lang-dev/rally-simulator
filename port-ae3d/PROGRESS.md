@@ -198,3 +198,13 @@ Views 1, 2 and 5 show gloves, instruments and dashboard. View 3 has visible rear
 At `dec96e6`, launch with `./port-ae3d/build/rally` on macOS. With AE3D_API unset all five smoke views reported Vulkan on Apple M6. Matched captures in build/mac-wet compared with build/mac-vulkan and refraction-off controls in build/mac-no-refraction show much fainter bands in views 1 and 2 and a dark cleared arc in 5. The Node oracle matched all 18,705 samples.
 
 `RALLY_QUALITY=2 python3 port-ae3d/tools/profile_lap.py` measured 71.29 s, 113.6 FPS, 239.990 Hz, p50/p95/p99 of 8.4/9.5/16.8 ms and sampled peak RSS 388.6 MiB. View 1 had a 1027 ms frame at 75 m. Grass recovery passed at 49.6 FPS with a 1029 ms frame. A repeat passed at 60.1 FPS, worst 25 ms. Both reached 4.60 m offset. The cause of the stalls remains open.
+
+## Vulkan canopy and frame traces
+
+At `6e95594` run `RALLY_QUALITY=2 python3 port-ae3d/tools/profile_lap.py` on Mac. The profiler keeps the five slowest frame breakdowns and reports local cadence around frames of 100 ms or more. CPU submission and GPU work can overlap, so do not add them.
+
+The prior lap stalled at 5.47 s, for 1027 ms, with the adjacent 60-frame windows averaging 60.0 and 120.9 FPS. Grass stalled at 5.71 s for 1029 ms on its last frame. The original logs lacked engine timings. Five instrumented grass repeats and a baseline lap peaked at 33.6 ms. In the baseline lap's slowest frame Vulkan submission took 32.8 ms, simulation 0.17 ms and GPU scene work 6.64 ms. This does not identify the cause of the original stalls. With AE3D_PRESENT=immediate requested the revised grass trial peaked at 17.8 ms.
+
+Compare build/mac-wet with build/mac-canopy at the [five fixed poses](../HANDOVER.md#diagnose-what-the-mac-actually-renders). The shared surface hook uses the stage tree grid for cabin fill and shades foliage from root to crown. The extra verge clumps share the bending path and leave collision seeds alone. Point sprites expand and fade behind the rear tyres. Use RALLY_MIST=0 to compare with the old Vulkan wake. The distant treeline still looks flat.
+
+Final High lap on Apple M6 ran 71.29 s at 60.0 FPS and 239.993 Hz. Median, p95 and p99 were 16.7, 17.1 and 17.3 ms. The worst frame was 33.6 ms, including 32.8 ms in submission. Seven camera switches peaked at 23.6 ms. Recovery averaged 60.1 FPS, worst 20.5 ms, returning from 4.60 m to -0.92 m. None of three laps and eight grass trials in this pass exceeded 100 ms.
