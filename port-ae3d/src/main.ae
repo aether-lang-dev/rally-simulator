@@ -63,7 +63,7 @@ struct Rally {
     roads: ptr
     patches: ptr
     grove: *Grove
-    ridges: *Model
+    ridges: ptr
     reflections: bool
     lens: *GpuShader
     lensProgram: *QuotedSpirv
@@ -329,9 +329,10 @@ update(state: ptr, go: *GameObject, delta: float) {
         }
     }
     studio.select_view(&r.rig,r.view == 4)
-    if r.ridges != null {
-        r.ridges.visible = !r.rig.active
-        core.model_set_position(r.ridges,center.x,center.y+1.2,center.z)
+    for i in 0..list.size(r.ridges) {
+        ridge = list.get_raw(r.ridges,i) as *Model
+        ridge.visible = !r.rig.active
+        core.model_set_position(ridge,center.x,center.y+1.2,center.z)
     }
     r.streaks.visible = !r.rig.active && r.trial.variant != bench.NO_RAIN
     if r.rig.active {
@@ -589,9 +590,13 @@ main() {
     r.roads = list.new()
     r.patches = list.new()
     vk = core.text(os.getenv("AE3D_API")) == "vulkan" && core.env_int("RALLY_SHADERS",1) == 1
-    if vk { r.hooks = rallyhooks.stage_hooks() }
+    r.ridges = list.new()
+    if vk {
+        r.hooks = rallyhooks.stage_hooks()
+        for layer in 0..3 { list.add_raw(r.ridges,forest.horizon(e,layer) as ptr) }
+    }
     if simple_gl {
-        r.ridges = forest.horizon(e)
+        list.add_raw(r.ridges,forest.horizon(e) as ptr)
         r.grove = scenery.build(e,&r.track)
         r.reflections = core.env_int("RALLY_SSR",1) == 1
         engine.quality_ssr(preset,r.reflections)
@@ -645,11 +650,13 @@ main() {
                     }
                     vkstage.attach(backlight.model as *Model,r.hooks,-rallyhooks.REAR_GLASS)
                 }
-                group("Rear demister") {
-                    position(0.0,1.19,1.203)
-                    rotate(-48.5,0.0,0.0)
-                    for strip in 0..9 {
-                        cube(1.0) { position(0.0,(strip-4) as float*0.066,0.014) scale3(1.21,0.003,0.002) matte(0.11,0.091,0.066) }
+                if !vk {
+                    group("Rear demister") {
+                        position(0.0,1.19,1.203)
+                        rotate(-48.5,0.0,0.0)
+                        for strip in 0..9 {
+                            cube(1.0) { position(0.0,(strip-4) as float*0.066,0.014) scale3(1.21,0.003,0.002) matte(0.11,0.091,0.066) }
+                        }
                     }
                 }
                 cube(1.0) { position(0.0,1.545,1.12) rotate(-6.0,0.0,0.0) scale3(1.22,0.032,0.25) glossy(0.03,0.085,0.105) }
@@ -1008,5 +1015,6 @@ main() {
     list.free(objects)
     forest.release(r.patches)
     scenery.release(r.grove)
+    list.free(r.ridges)
     list.free(r.roads)
 }

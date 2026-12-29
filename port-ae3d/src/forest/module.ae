@@ -393,10 +393,14 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
 
 // Build three continuous silhouettes. Sample the unit circle to avoid a
 // discontinuity when the camera crosses the north bearing.
-horizon(e: *Engine) -> *Model {
+horizon(e: *Engine, band: int = -1) -> *Model {
     m = core.model_new()
     for layer in 0..4 {
+        if band >= 0 && layer != band { continue }
         f = layer as float
+        radius = 1.0
+        // Beyond the fogged forest, inside the 155 m chase far plane.
+        if band >= 0 { radius = 139.0+3.0*f }
         for i in 0..769 {
             a = stage.TAU*(i%768) as float/768.0
             x = cos(a)
@@ -407,8 +411,8 @@ horizon(e: *Engine) -> *Model {
             if layer == 3 { top = 1.4 }
             n = core.vec3(-x,0.0,-z)
             tint = 0.16+0.27*f
-            j = core.mesh_push_vertex(m.mesh,core.vec3(x,-0.42,z),tint,1.15,n)
-            core.mesh_push_vertex(m.mesh,core.vec3(x,top,z),tint,0.86+fine*0.12,n)
+            j = core.mesh_push_vertex(m.mesh,core.vec3(x*radius,-0.42*radius,z*radius),tint,1.15,n)
+            core.mesh_push_vertex(m.mesh,core.vec3(x*radius,top*radius,z*radius),tint,0.86+fine*0.12,n)
             if i>0 {
                 core.mesh_push_triangle(m.mesh,j-2,j-1,j)
                 core.mesh_push_triangle(m.mesh,j-1,j+1,j)
@@ -417,7 +421,14 @@ horizon(e: *Engine) -> *Model {
     }
     core.model_set_casts_shadow(m,false)
     core.model_set_double_sided(m,true)
-    core.model_set_shader(m,surfaces.hills())
+    if band < 0 {
+        core.model_set_shader(m,surfaces.hills())
+    } else {
+        // Pre-hazed colours. Ae3D's luminous path bypasses distance fog.
+        haze = band as float*0.024
+        core.model_matte(m,0.064+haze,0.084+haze,0.092+haze)
+        core.model_set_exposure(m,10.1)
+    }
     finish(e,m,"Distant ridges")
     return m
 }
