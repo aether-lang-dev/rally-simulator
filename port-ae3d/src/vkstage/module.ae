@@ -24,8 +24,9 @@ attach(m: *Model, hook: *LitHooks, tile: float) {
     lithooks.attach(m,hook,rallyspirv.stage_program())
 }
 
-car(hook: *LitHooks, center: Vec3, forward: Vec3, windows: Vec3) {
+car(hook: *LitHooks, center: Vec3, forward: Vec3, windows: Vec3, canopy: Vec3) {
     ps = lithooks.surface_of(hook)
+    _a = gpu.set_vec3(ps,"canopy",canopy.x,canopy.y,canopy.z)
     _w = gpu.set_vec3(ps,"windows",windows.x,windows.y,windows.z)
     _c = gpu.set_vec3(ps,"vehicle",center.x,center.y,center.z)
     _f = gpu.set_vec3(ps,"forward",forward.x,forward.y,forward.z)

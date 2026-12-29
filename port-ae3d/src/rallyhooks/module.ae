@@ -33,6 +33,7 @@ stage_hooks() -> *LitHooks {
     cuffL = splat3(0.0)
     cuffR = splat3(0.0)
     hideHead = 0
+    canopy = splat3(0.0)
     windows = splat3(1.0)
     vehicle = splat3(0.0)
     forward = splat3(0.0)
@@ -93,7 +94,12 @@ stage_hooks() -> *LitHooks {
             glow = albedo*fill
             if abs(kind-ROAD)<0.5 {
                 road = wet_asphalt(s.uv,s.eye-s.position,albedo,s.normal.x,s.normal.z,albedo.y,s.eye,vehicle,forward)
-                glow = road*0.85
+                // Only the nearby film shares the car's canopy sample.
+                ray = reflect(normalize(s.position-s.eye),normalize(s.normal))
+                cover = clamp(canopy.y+ray.x*canopy.x+ray.z*canopy.z,0.0,1.0)
+                delta = s.position-vehicle
+                localFilm = 1.0-smoothstep(16.0,256.0,dot(delta,delta))
+                glow = road*(0.85+localFilm*(0.12-0.30*cover))
                 albedo = albedo*0.3
             } else if abs(kind+SHOULDER)<0.5 {
                 // The inner edge shares the asphalt film. Exposed grit
@@ -106,11 +112,7 @@ stage_hooks() -> *LitHooks {
                 gravel = albedo*vec3(1.05,0.91,0.74)*(1.0+grit)
                 albedo = gravel*(0.86-0.32*wet)
                 glow = gravel*0.31+vec3(0.065,0.082,0.097)*(wet*grazing*grazing)
-            } else if abs(kind+PAINT)<0.5 {
-                look = normalize(s.eye-s.position)
-                reflection = rain_reflection(normalize(s.normal),look,vec3(s.data.x,s.data.y,s.data.z))
-                glow = reflection*(0.82*mix(sideLight,windows.y,sky))
-            } else if abs(kind+REAR_GLASS)<0.5 {
+            } else if abs(kind+PAINT)<0.5 || abs(kind+REAR_GLASS)<0.5 {
                 // Project the upward reflection onto a canopy above the road.
                 look = normalize(s.eye-s.position)
                 n = normalize(s.normal)
@@ -118,14 +120,24 @@ stage_hooks() -> *LitHooks {
                 x = s.position.x+ray.x*12.0
                 z = s.position.z+ray.z*12.0
                 branch = sin(x*2.1+sin(z*3.4))+0.45*sin(x*5.3-z*4.8)
-                gap = smoothstep(-0.5,0.6,sin(x*0.69)+sin(z*0.73)+branch*0.42)
+                cover = clamp(canopy.y+1.4*(ray.x*canopy.x+ray.z*canopy.z),0.0,1.0)
+                detail = sin(x*0.69)+sin(z*0.73)+branch*0.42
+                gap = 1.0-cover*(1.0-smoothstep(-0.65,0.75,detail+0.6-cover))
                 rim = 1.0-abs(dot(n,look))
-                light = mix(sideLight,windows.y,gap)
-                glow = vec3(0.004,0.007,0.009)+vec3(0.61,0.76,0.85)*((0.008+0.065*rim*rim)*light*gap)
-                // Nine evenly spaced wires follow the bowed glass.
-                row = (s.data.y-1.19)/0.044
-                wire = 1.0-smoothstep(0.02,0.15,abs(fract(row+0.5)-0.5))
-                if abs(row)<4.5 { glow = mix_v3(glow,vec3(0.026,0.016,0.009),wire*0.42) }
+                // Broad cloud bands stay on the sky as the car turns.
+                cloud = sin(9.0*ray.x+4.0*ray.z+sin(13.0*ray.z))
+                silver = smoothstep(-0.36,0.86,cloud+0.27*sin(24.0*ray.x-17.0*ray.z))
+                light = mix(sideLight,windows.y,gap)*(0.35+0.94*silver)
+                if abs(kind+PAINT)<0.5 {
+                    reflection = rain_reflection(n,look,vec3(s.data.x,s.data.y,s.data.z))
+                    glow = reflection*((0.44+(0.37+0.16*silver)*gap)*mix(sideLight,windows.y,sky))
+                } else {
+                    glow = vec3(0.004,0.007,0.009)+vec3(0.61,0.76,0.85)*((0.011+0.075*rim*rim)*light*gap)
+                    // Nine evenly spaced wires follow the bowed glass.
+                    row = (s.data.y-1.19)/0.044
+                    wire = 1.0-smoothstep(0.02,0.15,abs(fract(row+0.5)-0.5))
+                    if abs(row)<4.5 { glow = mix_v3(glow,vec3(0.032,0.015,0.006),wire*0.55) }
+                }
             } else if abs(kind-LEAVES)<0.5 {
                 // Keep the roots and crown fixed. Fade cutout coverage
                 // with a stable screen-space threshold before the far plane.

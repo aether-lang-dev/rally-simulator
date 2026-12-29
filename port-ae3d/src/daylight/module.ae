@@ -11,6 +11,9 @@ struct Windows {
     lower: float
     left: float
     right: float
+    cover: float
+    east: float
+    south: float
 }
 
 sample(t: *Track, x: float, z: float, yaw: float) -> Windows {
@@ -21,6 +24,9 @@ sample(t: *Track, x: float, z: float, yaw: float) -> Windows {
     lower = 0.0
     left = 0.0
     right = 0.0
+    cover = 0.0
+    east = 0.0
+    south = 0.0
     // Smooth support over 18 m. Skip buckets beyond the edges of the grid.
     for k in 0..25 {
         col = cell%100+k%5-2
@@ -37,6 +43,12 @@ sample(t: *Track, x: float, z: float, yaw: float) -> Windows {
             ahead = dx*fx+dz*fz
             side = dz*fx-dx*fz
             shade = radius*(1.0-d2/324.0)/(1.0+d2*0.018)
+            // First spatial moments of nearby crowns in world space.
+            // Tall trees contribute more of the reflected hemisphere.
+            crown = shade*radius*4.0
+            cover = cover+crown
+            east = east+dx*crown
+            south = south+dz*crown
             if ahead > 0.0 {
                 cone = ahead*ahead/(1.0+d2)
                 upper = upper+shade*cone*radius*5.0
@@ -47,6 +59,7 @@ sample(t: *Track, x: float, z: float, yaw: float) -> Windows {
             else { right = right+lateral }
         }
     }
-    return Windows {upper:0.52+0.77*exp(-upper*0.48), lower:0.40+0.32*exp(-lower*0.58),
+    return Windows {cover:1.0-exp(-cover*0.55), east:east/(8.0+8.0*cover),
+                    south:south/(8.0+8.0*cover), upper:0.52+0.77*exp(-upper*0.48), lower:0.40+0.32*exp(-lower*0.58),
                     left:0.26+0.81*exp(-left*0.42), right:0.26+0.81*exp(-right*0.42)}
 }

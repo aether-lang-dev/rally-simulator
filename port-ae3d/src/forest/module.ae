@@ -333,6 +333,12 @@ build(e: *Engine, t: *Track, simple_gl: bool, roads: ptr, patches: ptr, hook: *L
                         if band > 0.26 && fabs(fabs(stage.project(t,root.x,root.z,i).lat)-distance) < 1.2 {
                             height = 7.0+13.0*band+8.0*stage.hash2(i,431+row)
                             plant(trees,root,scatter*stage.TAU,height*(0.15+0.09*scatter),height)
+                            // Fill the exposed trunk line with a younger tier.
+                            if row == 0 && scatter > 0.27 {
+                                youngRoot = point(t,i,side*(distance-3.0))
+                                youngHeight = 3.0+height*stage.hash2(i,671+k)*0.39
+                                plant(trees,youngRoot,scatter*stage.TAU,0.31*youngHeight,youngHeight)
+                            }
                         }
                     }
                 }
@@ -401,13 +407,22 @@ horizon(e: *Engine, band: int = -1) -> *Model {
         radius = 1.0
         // Beyond the fogged forest, inside the 155 m chase far plane.
         if band >= 0 { radius = 139.0+3.0*f }
-        for i in 0..769 {
-            a = stage.TAU*(i%768) as float/768.0
+        segments = 768
+        if band >= 0 { segments = 3072 }
+        for i in 0..(segments+1) {
+            sample = i%segments
+            a = stage.TAU*sample as float/segments as float
             x = cos(a)
             z = sin(a)
             ridge = stage.noise(x*(2.0+f)+4.0+9.0*f,z*(2.0+f)+7.0+3.0*f)
             fine = stage.noise(x*22.0+17.0*f,z*22.0)
             top = (0.085+0.061*f)*(0.40+0.80*ridge)+0.024*fine+0.006*stage.hash2(i%768,layer)
+            if band >= 0 {
+                // Narrow irregular tips break up the skyline without
+                // introducing another row of fading alpha cards.
+                grove = stage.noise(x*47.0,z*47.0)
+                top = top+(0.006+0.021*grove)*stage.hash2(sample,51+layer)/(1.0+0.5*f)
+            }
             if layer == 3 { top = 1.4 }
             n = core.vec3(-x,0.0,-z)
             tint = 0.16+0.27*f

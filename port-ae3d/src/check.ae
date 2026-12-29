@@ -133,6 +133,9 @@ main() {
     east = daylight.sample(&t,5.0,0.0,0.0)
     west = daylight.sample(&t,5.0,0.0,stage.TAU*0.5)
     check(east.right < east.left && west.left < west.right,"tree shade swaps sides on turning")
+    check(east.cover > 0.0 && east.east > 0.0 && east.east == west.east && east.south == 0.0,"reflected canopy stays fixed when turning")
+    clear = daylight.sample(&t,30.0,0.0,0.0)
+    check(clear.cover == 0.0,"open sky beyond canopy")
     front = daylight.sample(&t,10.2,5.0,0.0)
     check(front.upper < east.upper && front.lower < east.lower,"windscreen shade")
     sim.car = Vehicle { x:9.3, vx:10.0 }

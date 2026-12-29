@@ -309,8 +309,12 @@ update(state: ptr, go: *GameObject, delta: float) {
     if r.hooks != null {
         light = daylight.sample(&r.track,car.x,car.z,car.yaw)
         windows = core.vec3(light.left,light.upper,light.right)
-        if r.view == 4 { windows = core.vec3(1.0,1.0,1.0) }
-        vkstage.car(r.hooks,center,core.vec3(-sin(car.yaw),0.0,-cos(car.yaw)),windows)
+        canopy = core.vec3(light.east,light.cover,light.south)
+        if r.view == 4 {
+            windows = core.vec3(1.0,1.0,1.0)
+            canopy = core.vec3(0.0,0.0,0.0)
+        }
+        vkstage.car(r.hooks,center,core.vec3(-sin(car.yaw),0.0,-cos(car.yaw)),windows,canopy)
     }
     if r.reflections {
         // Ae3D intersects a horizontal sheet. Follow the road crown at the
