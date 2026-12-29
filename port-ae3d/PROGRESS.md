@@ -248,3 +248,11 @@ Run `swift port-ae3d/tools/check_drawables.swift --laps 12` to repeat only the d
 Twelve consecutive monitored laps on the Apple M6 produced 51,336 driving samples. Worst interval was 30.416 ms and the maximum between 1270 and 1320 m was 16.848 ms. The original 345 ms hitch remains unresolved.
 
 A further 24 laps with the committed repeat runner passed. Across both batches, 36 full mixed-camera laps averaged 60.0 FPS each. The 153,972 measured driving intervals (excluding each initial zero-tick sample) had p99 16.778 ms and maximum 32.769 ms. The worst between 1270 and 1320 m was 16.925 ms. No interval triggered the 100 ms threshold. A fresh trace from a failing run is still needed to identify the cause.
+
+## Vulkan hills and rear glass
+
+At `f7d3364`, Vulkan reuses the three circular ridge profiles from OpenGL at 139, 142 and 145 m. Each uses Ae3D's luminous material path with a baked haze colour because the ordinary fog reaches full strength at 100 m. The sky stays open for the weather pass. The rear pane projects its reflected ray onto a procedural canopy in world space. Individual tree positions are approximate. Nine heater wires now follow the glass in the shader to avoid intersecting the curved pane.
+
+All five Mac Vulkan smoke views passed on Apple M6. Captured view 1 at tick 360 and view 3 at 360, 2400, 5760, 10100 and 14526. Compare 5760 with the browser reference and 10100 for the three ridges. The native driving and controller checks passed and 18,705 simulation samples matched the browser. Linux OpenGL was not retested.
+
+At quality 2 the mixed-camera lap averaged 60.0 FPS over 71.28 s, with p99 16.7 ms and a worst frame of 30.7 ms in view 2. Grass recovery averaged 60.0 FPS with a 17.3 ms worst frame. The 345 ms hitch remains unexplained.
