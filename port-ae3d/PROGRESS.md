@@ -246,3 +246,5 @@ A fourth lap started another Rally renderer at 53.12 s. The paced game held 60.0
 Run `swift port-ae3d/tools/check_drawables.swift --laps 12` to repeat only the display-paced Mac trial. Each lap starts a new process, changes visibility twice and runs the full mixed-camera route at High. The first failure stops the batch. Each invocation prints its own build/watch-UUID directory with lap-N.log, lap-N.mvk.log and any captured stack. The normal no-argument test still includes the FIFO control.
 
 Twelve consecutive monitored laps on the Apple M6 produced 51,336 driving samples. Worst interval was 30.416 ms and the maximum between 1270 and 1320 m was 16.848 ms. The original 345 ms hitch remains unresolved.
+
+A further 24 laps with the committed repeat runner passed. Across both batches, 36 full mixed-camera laps averaged 60.0 FPS each. The 153,972 measured driving intervals (excluding each initial zero-tick sample) had p99 16.778 ms and maximum 32.769 ms. The worst between 1270 and 1320 m was 16.925 ms. No interval triggered the 100 ms threshold. A fresh trace from a failing run is still needed to identify the cause.
