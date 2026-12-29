@@ -1,6 +1,7 @@
 // Run with swift port-ae3d/tools/check_drawables.swift on a Mac desktop.
 // Request a hide after startup in a fresh Rally child. Compare with the
 // uncapped control, which may or may not reproduce the original timeout.
+// --laps N runs the paced trial up to N times, stopping on the first failure.
 import AppKit
 import Foundation
 
@@ -12,9 +13,10 @@ struct TrialError: LocalizedError {
     var errorDescription: String? { reason }
 }
 
-func trial(control: Bool) throws {
+func trial(control: Bool, directory: URL = build, lap: Int? = nil) throws {
     let name = control ? "uncapped" : "paced"
-    let log = build.appendingPathComponent("drawable-\(name).log")
+    let label = lap.map { "lap-\($0)" } ?? "drawable-\(name)"
+    let log = directory.appendingPathComponent("\(label).log")
     let game = Process()
     game.executableURL = build.appendingPathComponent("rally")
     var env = ProcessInfo.processInfo.environment
@@ -73,7 +75,7 @@ func trial(control: Bool) throws {
     var progress = driving
     var sampler: Process?
     let capture = !control || CommandLine.arguments.contains("--sample-control")
-    let trace = build.appendingPathComponent("hitch-\(name)-\(game.processIdentifier)")
+    let trace = directory.appendingPathComponent("hitch-\(name)-\(game.processIdentifier)")
     while game.isRunning && Date() < deadline {
         let now = clock.systemUptime
         if next < events.count && now - driving >= events[next] {
@@ -97,7 +99,7 @@ func trial(control: Bool) throws {
         Thread.sleep(forTimeInterval: 0.01)
     }
     if sampler?.isRunning == true { sampler?.waitUntilExit() }
-    if sampler != nil {
+    if sampler != nil && lap == nil {
         for file in [log, counters] {
             try FileManager.default.copyItem(at: file, to: trace.appendingPathExtension(file.lastPathComponent))
         }
@@ -134,8 +136,23 @@ func trial(control: Bool) throws {
 }
 
 do {
-    try trial(control: true)
-    try trial(control: false)
+    let args = Array(CommandLine.arguments.dropFirst())
+    if args.first == "--laps" {
+        guard args.count == 2, let count = Int(args[1]), count > 0 else {
+            throw TrialError(reason: "Expected --laps followed by a positive integer")
+        }
+        let directory = build.appendingPathComponent("watch-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        print("Saving traces in \(directory.path)")
+        for lap in 1...count {
+            print("Lap \(lap)/\(count) starting at \(Date())")
+            fflush(stdout)
+            try trial(control: false, directory: directory, lap: lap)
+        }
+    } else {
+        try trial(control: true)
+        try trial(control: false)
+    }
 } catch {
     print(error.localizedDescription)
     exit(1)

@@ -240,3 +240,9 @@ Run `swift port-ae3d/tools/check_drawables.swift` after rebuilding Rally. Lap te
 Pass `--sample-control` to check capture against the old uncapped FIFO path. This reproduced a 1025 ms frame and captured vkQueueSubmit waiting in CAMetalLayer nextDrawable. The paced lap finished at 60 FPS and 240 Hz with a 24.1 ms worst frame. The worst intervals between 1270 and 1320 m in three High runs were 16.72, 16.68 and 16.82 ms. Short tests with another Rally window and separate Metal compute work peaked below 27 ms. The 345 ms hitch remains unexplained.
 
 A fourth lap started another Rally renderer at 53.12 s. The paced game held 60.0 FPS and 239.998 Hz, with a 26.5 ms worst interval at 1269 m and 19.4 ms maximum over 1270–1320 m.
+
+### Repeated watchdog laps
+
+Run `swift port-ae3d/tools/check_drawables.swift --laps 12` to repeat only the display-paced Mac trial. Each lap starts a new process, changes visibility twice and runs the full mixed-camera route at High. The first failure stops the batch. Each invocation prints its own build/watch-UUID directory with lap-N.log, lap-N.mvk.log and any captured stack. The normal no-argument test still includes the FIFO control.
+
+Twelve consecutive monitored laps on the Apple M6 produced 51,336 driving samples. Worst interval was 30.416 ms and the maximum between 1270 and 1320 m was 16.848 ms. The original 345 ms hitch remains unresolved.
