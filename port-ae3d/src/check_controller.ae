@@ -1,3 +1,4 @@
+import pacing
 import controller
 import drive
 import ae3d.input
@@ -8,6 +9,20 @@ check(ok: bool, label: string) {
 }
 
 main() {
+    primary = Screen {width:1920,height:1080,hz:60}
+    left = Screen {x:-2560,y:-200,width:2560,height:1440,hz:144}
+    win = Screen {x:-480,y:100,width:960,height:540}
+    check(!pacing.prefer(win,primary,left,60) && pacing.prefer(win,primary,left,144),"split display holds rate")
+    win.x = -481
+    check(pacing.prefer(win,primary,left,60),"move to faster monitor")
+    win.x = -479
+    check(pacing.prefer(win,left,primary,144),"return to primary")
+    win.y = 1800
+    check(!pacing.prefer(win,primary,left,144),"offscreen window")
+    win.y = 0
+    left.hz = 0
+    win.x = -960
+    check(!pacing.prefer(win,primary,left,60),"unknown refresh")
     keys = input.new(null)
     controller.bind(keys)
     input.inject_pad_axis(keys,input.PAD_LEFT_X,0.05,true)

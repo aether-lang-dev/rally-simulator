@@ -1,0 +1,59 @@
+// GLFW window and monitor bounds use desktop coordinates, including
+// negative origins. Framebuffer pixels would bias the choice on Retina.
+import ae3d.platform
+import std.mem
+extern glfwGetMonitors(count: ptr) -> ptr
+extern glfwGetMonitorPos(monitor: ptr, x: ptr, y: ptr)
+extern glfwGetVideoMode(monitor: ptr) -> ptr
+
+struct Screen {
+    x: int
+    y: int
+    width: int
+    height: int
+    hz: int
+}
+
+overlap(a: int, width: int, b: int, span: int) -> int {
+    start = a
+    if b > start { start = b }
+    end = a+width
+    if b+span < end { end = b+span }
+    if end <= start { return 0 }
+    return end-start
+}
+
+area(win: Screen, screen: Screen) -> int {
+    return overlap(win.x,win.width,screen.x,screen.width)*overlap(win.y,win.height,screen.y,screen.height)
+}
+
+// Keep the current rate at a tie or while the window is offscreen.
+prefer(win: Screen, best: Screen, candidate: Screen, current: int) -> bool {
+    visible = area(win,candidate)
+    if visible == 0 || candidate.hz <= 0 { return false }
+    prior = area(win,best)
+    return visible > prior || (visible == prior && candidate.hz == current)
+}
+
+refresh(window: ptr, current: int) -> int {
+    if window == null { return current }
+    win = Screen {x:platform.window_x(window), y:platform.window_y(window),
+                  width:platform.window_width(window), height:platform.window_height(window)}
+    count = 0
+    monitors = glfwGetMonitors(&count)
+    if monitors == null { return current }
+    best = Screen {hz:current}
+    for i in 0..count {
+        // macOS GLFWmonitor pointers are 64 bits. GLFWvidmode has six
+        // consecutive ints, as in ae3d.platform.monitor_refresh.
+        monitor = mem.get_ptr(monitors,i*8)
+        mode = glfwGetVideoMode(monitor)
+        if mode == null { continue }
+        x = 0
+        y = 0
+        glfwGetMonitorPos(monitor,&x,&y)
+        screen = Screen {x:x,y:y,width:mem.get_int(mode,0),height:mem.get_int(mode,4),hz:mem.get_int(mode,20)}
+        if prefer(win,best,screen,current) { best = screen }
+    }
+    return best.hz
+}

@@ -8,6 +8,7 @@ import scenery
 import spray
 import surfaces
 import studio
+import pacing
 import controller
 import mount
 import detail
@@ -96,6 +97,8 @@ struct Rally {
     frames: int
     fps: int
     hz: int
+    followDisplay: bool
+    nextDisplayCheck: float
     profile: bool
     launched: float
     swaps: int
@@ -104,6 +107,7 @@ struct Rally {
     benchmark: bool
     trial: Trial
     physics_ms: float
+    player: *SynthPlayer
     mixer: *SynthMixer
     motor: *SynthVoice
     tyres: *SynthVoice
@@ -154,14 +158,13 @@ sounds(r: *Rally) {
 start(state: ptr, go: *GameObject) {
     e = engine.of(go)
     r = state as *Rally
-    // GLFW knows the primary display rate once the window is live.
-    // Pace immediate presentation here. A caller can override either knob.
+    // Follow the window only when both presentation knobs are automatic.
     if os.platform() == "darwin" && core.text(os.getenv("AE3D_API")) == "vulkan" {
         mode = engine.active_present(e)
-        hz = platform.monitor_refresh()
-        if hz > 0 && os.getenv("AE3D_PRESENT") == null && os.getenv("AE3D_FRAME_CAP") == null {
-            engine.set_frame_cap(e,hz)
-        }
+        hz = pacing.refresh(engine.window(e),platform.monitor_refresh())
+        r.followDisplay = os.getenv("AE3D_PRESENT") == null && os.getenv("AE3D_FRAME_CAP") == null
+        if r.followDisplay && hz > 0 { engine.set_frame_cap(e,hz) }
+        r.nextDisplayCheck = platform.time()+1.0
         if r.profile { println("startup present ${mode} monitor_hz ${hz} frame_cap ${engine.frame_cap(e)}") }
     }
     cam = engine.camera(e)
@@ -203,6 +206,15 @@ update(state: ptr, go: *GameObject, delta: float) {
     // The renderer caps delta on slow frames. Use elapsed monotonic time
     // so even an 8 FPS presentation advances 30 physics ticks per frame.
     now = platform.time()
+    if r.followDisplay && now >= r.nextDisplayCheck {
+        r.nextDisplayCheck = now+1.0
+        current = engine.frame_cap(e)
+        hz = pacing.refresh(engine.window(e),current)
+        if hz > 0 && hz != current {
+            engine.set_frame_cap(e,hz)
+            if r.profile { println("display monitor_hz ${hz} previous_cap ${current}") }
+        }
+    }
     elapsed = now-r.previous
     // Virgl can defer uploads through the second swap. Hold the car
     // at reset during both frames, without changing fixed-step captures.
@@ -217,6 +229,9 @@ update(state: ptr, go: *GameObject, delta: float) {
         elapsed = 0.0
         if r.benchmark || r.captureTicks >= 0 || os.getenv("AE3D_TICK") != null { elapsed = delta }
     } else if elapsed > 2.0 { elapsed = delta }
+    // Device playback drains in real time during pipeline compilation.
+    // Start its short streaming queue once the warm-up swaps are done.
+    if r.player == null && r.swaps >= 2 { r.player = synth.play(e,r.mixer) }
     if r.lapTest > 0 {
         r.auto_drive = true
         r.view = 1
@@ -266,6 +281,11 @@ update(state: ptr, go: *GameObject, delta: float) {
         r.fps = (r.frames as float/r.elapsed+0.5) as int
         r.hz = (r.ticks as float/r.elapsed+0.5) as int
         if r.profile {
+            output = audio.of(e)
+            live = audio.sounding(output) && !audio.headless(output)
+            motor = audio.is_playing(synth.player_source(r.player))
+            println("audio device ${live} synth ${motor} queued ${synth.player_queued(r.player)} underruns ${synth.player_underruns(r.player)} wind ${audio.is_playing(r.wind)} blade ${audio.is_playing(r.bladeSound)}")
+            println("input pad ${input.gamepad_present(keys)} auto ${r.auto_drive} paused ${r.paused} muted ${r.muted} view ${r.view}")
             println("rally: ${r.fps} FPS, ${r.hz} ticks/s, ${r.physics_ms/r.frames as float} ms physics/frame")
         }
         r.elapsed = 0.0
@@ -981,7 +1001,11 @@ main() {
     core.model_set_instance_draw_count(w.particles as *Model,w.count)
     engine.set_fog(e,core.fog_distance(12.0,100.0,core.vec3(0.34,0.40,0.43),1.0))
     sounds(&r)
-    _player = synth.play(e,r.mixer)
+    output = audio.attach(e)
+    // A recorded or stepped mix needs sound from the very first frame.
+    if audio.headless(output) || os.getenv("AE3D_TICK") != null {
+        r.player = synth.play(e,r.mixer)
+    }
     r.wind = loop_effect(e,"effects/wind.wav")
     r.bladeSound = loop_effect(e,"effects/blade.wav")
     keys = engine.input(e)

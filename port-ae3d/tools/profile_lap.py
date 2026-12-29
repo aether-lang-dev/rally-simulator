@@ -68,11 +68,15 @@ def cadence(window):
 
 
 def report(lines, mode):
+    audio = []
     samples = []
     finish = None
     for line in lines:
         if line.startswith("startup "):
             print(line)
+        if line.startswith("audio device "):
+            fields = line.split()
+            audio.append(dict(zip(fields[1::2], fields[2::2])))
         if line.startswith("sample "):
             _, ms, ticks, view, distance, lateral = line.split()
             samples.append((float(ms), int(ticks), int(view), float(distance), float(lateral)))
@@ -80,6 +84,12 @@ def report(lines, mode):
             finish = list(map(float, line.split()[1:]))
     if not finish or len(samples) < 3 or samples[0][1] != 0 or samples[0][3] != 0:
         raise SystemExit("Missing finish or driving clock started before first presentation")
+    if audio:
+        live = sum(row["device"] == "true" for row in audio)
+        playing = sum(all(row[k] == "true" for k in ("synth", "wind", "blade")) for row in audio)
+        underruns = max(int(row["underruns"]) for row in audio)
+        print(f"Audio samples {len(audio)}, live device {live}, all sources playing {playing}, "
+              f"underrun frames {underruns}")
     # Update N measures the cost of displaying the view selected at N-1.
     frames = [(cur[0], cur[1], prev[2], prev[3]) for prev, cur in zip(samples, samples[1:])]
     times = sorted(f[0] for f in frames)
