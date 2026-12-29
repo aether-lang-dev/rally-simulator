@@ -2,11 +2,11 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**Mac checkpoint** — Rally `6edd136`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `f66c4b1a`, aephysics `d6fc4b99` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the primary display at startup. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
+**Mac checkpoint** — Rally `8a56ba2`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `f66c4b1a`, aephysics `d6fc4b99` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the display containing most of the window, checked once per second. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
 
 To inspect the [Vulkan hills and rear glass](port-ae3d/PROGRESS.md#vulkan-forest-and-reflections) from the repo root, run `AE3D_API=vulkan RALLY_QUALITY=2 RALLY_VIEW=3 ./port-ae3d/build/rally`. For the open stretch add `RALLY_HUD=0 RALLY_CAPTURE_TICKS=10100 AE3D_SNAPSHOT=/tmp/ridges.png` before the executable. Nearby tree positions and heights influence the reflections. Branches and cloud bands remain procedural.
 
-If the separate 345 ms hitch returns, check [the stack capture procedure](port-ae3d/PROGRESS.md#short-hitch-investigation). The Mac regression saves a sample and both logs under build/hitch-paced-PID when the game stops reporting progress for 100 ms. Check for tearing on other displays, particularly when moving the game between monitors. Verify live input and audio separately. Trees now fade in place. Check the distant crowns at chase ticks 5280, 5520, 5760, 6000 and 6240.
+If the separate 345 ms hitch returns, check [the stack capture procedure](port-ae3d/PROGRESS.md#short-hitch-investigation). The Mac regression saves a sample and both logs under build/hitch-paced-PID when the game stops reporting progress for 100 ms. Check for tearing on other displays, particularly when moving the game between monitors. The [device and pacing trial](port-ae3d/PROGRESS.md#window-pacing-and-audio-startup) verified audio source activity. Still check audible balance and physical controls. Trees now fade in place. Check the distant crowns at chase ticks 5280, 5520, 5760, 6000 and 6240.
 
 ## Resume the right checkout
 

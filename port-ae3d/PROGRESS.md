@@ -264,3 +264,13 @@ At `6edd136`, the distant fir batch includes a younger tier, and the three circu
 Run `AE3D_API=vulkan RALLY_QUALITY=2 RALLY_VIEW=3 ./port-ae3d/build/rally` from the repo root. Checked view 3 at ticks 360, 2400, 5760, 10100 and 14526 and view 1 at 360. All five Vulkan smoke views passed on Apple M6. The native checks now test a turn beside a tree and open sky beyond it. Controller checks passed and 18,705 samples matched the browser. Linux OpenGL was not retested.
 
 The quality 2 lap ran for 71.29 s at 60.0 FPS, p99 17.2 ms, worst 22.4 ms in view 3 at 1629 m. Grass recovery averaged 60.0 FPS with p99 and maximum both 16.7 ms. The intermittent 345 ms hitch did not recur and remains unresolved.
+
+## Window pacing and audio startup
+
+At `8a56ba2` run `AE3D_API=vulkan RALLY_PROFILE=1 ./port-ae3d/build/rally` from the repo root. Automatic Mac pacing samples window overlap once per second. Ties keep the current refresh. Either AE3D_PRESENT or AE3D_FRAME_CAP disables automatic changes. The ASUS MX299 reported 60 Hz. The 45 FPS override held and a 75 FPS cap remained configured on this 60 Hz screen. The controller test covers simulated 60/144 Hz layouts, negative origins, a split window, no overlap and missing refresh. A physical second monitor and a controller were unavailable.
+
+Device streaming previously started before Vulkan initialization. The first profile sample counted 13,024 silent stream frames at 48 kHz. Live streaming now begins after both warm-up swaps. Headless and explicitly stepped mixes retain first-frame playback. The profiler reports device and source state, queued frames and cumulative underrun frames. AE3D_AUDIO=0 also passed. These counters cannot establish audible balance.
+
+The five Vulkan smoke views, native checks, controller tests and 18,705 browser comparisons passed. On Apple M6, `swift port-ae3d/tools/check_drawables.swift --laps 1` ran High at 60 FPS (p99 16.7 ms, worst 21.8 ms, maximum drawable wait 1.879 ms). All 70 audio samples showed live playback with zero underruns. The first warm-up frame took 239 ms before driving. The separate 345 ms hitch remains unexplained.
+
+`AE3D_API=vulkan RALLY_QUALITY=4 python3 -Bu port-ae3d/tools/profile_lap.py` ran Maximum at 60 FPS for the lap (p99 16.8 ms, worst 22.7 ms) and grass recovery (worst 16.7 ms). All 75 samples showed all sources playing with zero underruns.
