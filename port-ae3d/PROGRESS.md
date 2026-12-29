@@ -256,3 +256,11 @@ At `f7d3364`, Vulkan reuses the three circular ridge profiles from OpenGL at 139
 All five Mac Vulkan smoke views passed on Apple M6. Captured view 1 at tick 360 and view 3 at 360, 2400, 5760, 10100 and 14526. Compare 5760 with the browser reference and 10100 for the three ridges. The native driving and controller checks passed and 18,705 simulation samples matched the browser. Linux OpenGL was not retested.
 
 At quality 2 the mixed-camera lap averaged 60.0 FPS over 71.28 s, with p99 16.7 ms and a worst frame of 30.7 ms in view 2. Grass recovery averaged 60.0 FPS with a 17.3 ms worst frame. The 345 ms hitch remains unexplained.
+
+## Vulkan forest and reflections
+
+At `6edd136`, the distant fir batch includes a younger tier, and the three circular ridges carry smaller treetop silhouettes. The new trees use independent hashes and leave the collision sequence intact. The existing 18 m daylight query estimates canopy coverage and its direction from trunk positions and heights. The rear glass, paint and nearby wet road use that estimate. The sky bands and fine branches are procedural, so individual reflected objects can differ from the scene.
+
+Run `AE3D_API=vulkan RALLY_QUALITY=2 RALLY_VIEW=3 ./port-ae3d/build/rally` from the repo root. Checked view 3 at ticks 360, 2400, 5760, 10100 and 14526 and view 1 at 360. All five Vulkan smoke views passed on Apple M6. The native checks now test a turn beside a tree and open sky beyond it. Controller checks passed and 18,705 samples matched the browser. Linux OpenGL was not retested.
+
+The quality 2 lap ran for 71.29 s at 60.0 FPS, p99 17.2 ms, worst 22.4 ms in view 3 at 1629 m. Grass recovery averaged 60.0 FPS with p99 and maximum both 16.7 ms. The intermittent 345 ms hitch did not recur and remains unresolved.
