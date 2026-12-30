@@ -162,7 +162,7 @@ stage_hooks() -> *LitHooks {
                 seam = abs(s.data.z+0.565)
                 glow = fill*(0.048+0.024*grain)*(0.6+0.4*smoothstep(0.0006,0.003,seam))
             } else if abs(kind-(-TRIM))<0.5 { glow = fill*0.062 }
-            return HookSurface { albedo:albedo, normal:s.normal, rough:s.rough, metal:s.metal,
+            return HookSurface { albedo:albedo, normal:s.normal, rough:s.rough, metal:s.metal, occlusion:s.occlusion,
                 emissive:s.emissive+glow, alpha:s.alpha, position:s.position, uv:s.uv,
                 colour:s.colour, eye:s.eye, time:s.time, data:s.data }
         }
