@@ -2,7 +2,9 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**Mac checkpoint** — Rally `1de36a3`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `cc8bfeaf`, aephysics `f3c08656`, ae2d `e421294f` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the display containing most of the window, checked once per second. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
+**Mac checkpoint** — Rally `c48321e`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `cc8bfeaf`, aephysics `f3c08656`, ae2d `e421294f` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the display containing most of the window, checked once per second. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
+
+Mac builds prepare a local Vulkan cache with a hidden, silent three-frame run. Set `RALLY_PRIME_PIPELINES=0` when building without a desktop. An explicit `AE3D_PIPELINE_CACHE` also skips this step. After a manual build run `python3 port-ae3d/tools/profile_startup.py --prime` to prepare the standard cache. Keep the cache local to this machine. Use `python3 port-ae3d/tools/profile_startup.py --pipelines` for the [empty versus prepared comparison](port-ae3d/PROGRESS.md#moltenvk-pipeline-preparation).
 
 For [Vulkan startup timings](port-ae3d/PROGRESS.md#vulkan-cloud-startup), run `python3 -Bu port-ae3d/tools/profile_startup.py`. This times warm launches from entry into main through the two graphics warm-up frames. Use `--baseline port-ae3d/build/rally.baseline` only with a comparison binary built against the same engine and shaders.
 

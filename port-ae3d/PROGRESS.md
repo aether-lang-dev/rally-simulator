@@ -292,3 +292,11 @@ Run `python3 -Bu port-ae3d/tools/profile_startup.py --baseline port-ae3d/build/r
 Both shaders regenerated and passed SPIR-V validation. All five Vulkan smoke views passed. Views 2–5 matched the baseline byte for byte. Across three runs each, both binaries produced the same two variants of view 1 at tick 360. The native checks and all 18,705 browser samples passed.
 
 The High watchdog lap averaged 60.0 FPS and 240.000 Hz, p99 16.7 ms, worst frame 25.5 ms and maximum drawable wait 6.844 ms. All 70 audio samples reported live playback with zero underruns. The earlier 345 ms hitch remains unresolved.
+
+## MoltenVK pipeline preparation
+
+At `c48321e` launch with `AE3D_API=vulkan AE3D_START_TIMES=1 RALLY_PROFILE=1 ./port-ae3d/build/rally`. Mac build.sh runs the new binary hidden for three frames with audio off at High. This pays the shader translation cost during the local build. If preparation fails, the build remains usable and the driver compiles on demand. Only the normal local cache is retained. Do not distribute it.
+
+On the Apple M6, `python3 port-ae3d/tools/profile_startup.py --pipelines` alternated seven launches per condition with fresh temporary files, either absent or copied from one isolated preparation. Median time from main through the second warm-up frame was 903.06 ms empty versus 615.71 ms prepared. The engine's pipeline phase took 181.69 versus 1.72 ms. This controls the Vulkan cache only. The OS and Metal driver caches remain intact. Timings exclude the preparation run and should be compared within the same trial.
+
+MoltenVK counted 73 SPIR-V to MSL conversions without a cache and zero on the first visible launch after the hidden run. Relative, absolute and symlink launches read the same cache. AE3D_PIPELINE_CACHE=0 still disabled it. Five Vulkan camera checks, native checks and 18,705 browser samples passed. A new device or incompatible cache still requires local compilation.

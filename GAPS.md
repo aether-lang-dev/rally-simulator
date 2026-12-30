@@ -2,6 +2,8 @@
 
 Tested on Linux with Aether 0.1025.0, Ae3D `42be86e1` and pinned aephysics `a60db27`. The port uses `ae3d.hud` directly and has no AetherUI dependency. The Vulkan and virgl measurements below are historical.
 
+Ae3D derives the Vulkan cache path from argv[0]. Rally changes to the resolved executable directory first and sets a relative cache filename there unless overridden. This avoids a second cache under build/build or beside a symlink.
+
 At Ae3D `cc8bfeaf`, the shader generator needs `ae3d.quotelit` and the surface hook needs the occlusion field. The Vulkan startup worker keeps all three cloud bakes serial because the engine shares scratch storage across them.
 
 See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for the hardware Vulkan investigation. Rally now resolves the executable on Darwin. The profiler samples RSS on macOS and reads the kernel high-water mark on Linux. Apple M6 Vulkan at `559fc36` did not reproduce the llvmpipe black cockpit. Vulkan sweep bands were reduced in `9d67520`. A [one-second frame](port-ae3d/PROGRESS.md#vulkan-treeline-and-wet-surfaces) blocked in vkQueueSubmit during a change in frame cadence. MoltenVK 1.4.2 recorded over a second retrieving a CAMetalDrawable in FIFO mode. See the [Mac presentation workaround](port-ae3d/PROGRESS.md#mac-drawable-wait). Ae3D exposes the primary refresh rate. Rally uses GLFW desktop bounds and video modes to follow the window on Mac. Rally now retains Ae3D section timings for the five slowest frames per trial. Recheck the issues below against the exact Mac dependencies before changing the workarounds.
