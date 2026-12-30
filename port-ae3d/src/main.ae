@@ -582,6 +582,11 @@ main() {
         os.setenv("AE3D_MESH_CACHE","cache/meshes")
     }
     if core.text(os.getenv("AE3D_API")) == "vulkan" {
+        // Ae3D otherwise uses argv[0] after our chdir. Relative launches
+        // would look in build/build, and symlinks beside the launcher.
+        if os.getenv("AE3D_PIPELINE_CACHE") == null {
+            os.setenv("AE3D_PIPELINE_CACHE","ae3d_pipelines.cache")
+        }
         // If dispatch fails the renderer still bakes lazily as usual.
         cloudsPending = worker.run(|| { return prepare_clouds() }, |result: @keep ptr| { cloudsPending = false })
     }

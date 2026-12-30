@@ -28,3 +28,9 @@ ae build src/check_controller.ae --quick -o build/check_controller
 ./generate-spirv.sh
 ae build src/main.ae "$@" -o build/rally.next
 mv build/rally.next build/rally
+
+# MoltenVK can translate the shaders on this Mac before the first drive.
+# A cross-build or a machine without a window server can still build Rally.
+if [ "$(uname -s)" = Darwin ] && [ "${RALLY_PRIME_PIPELINES:-1}" = 1 ] && [ -z "${AE3D_PIPELINE_CACHE+x}" ]; then
+    python3 tools/profile_startup.py --prime || echo "Vulkan cache unavailable. Rally will compile on first use." >&2
+fi
