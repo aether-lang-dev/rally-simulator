@@ -274,3 +274,21 @@ Device streaming previously started before Vulkan initialization. The first prof
 The five Vulkan smoke views, native checks, controller tests and 18,705 browser comparisons passed. On Apple M6, `swift port-ae3d/tools/check_drawables.swift --laps 1` ran High at 60 FPS (p99 16.7 ms, worst 21.8 ms, maximum drawable wait 1.879 ms). All 70 audio samples showed live playback with zero underruns. The first warm-up frame took 239 ms before driving. The separate 345 ms hitch remains unexplained.
 
 `AE3D_API=vulkan RALLY_QUALITY=4 python3 -Bu port-ae3d/tools/profile_lap.py` ran Maximum at 60 FPS for the lap (p99 16.8 ms, worst 22.7 ms) and grass recovery (worst 16.7 ms). All 75 samples showed all sources playing with zero underruns.
+
+## Vulkan cloud startup
+
+Rally `1de36a3` on Apple M6 with Ae3D `cc8bfeaf`, aephysics `f3c08656`, ae2d `e421294f` and Aether 0.1034.0. The new engine requires `quotelit.add_lit` and an occlusion pass-through. Compare with `f1dae40` to hold those changes constant. Launch with `AE3D_API=vulkan RALLY_PROFILE=1 AE3D_START_TIMES=1 ./port-ae3d/build/rally`.
+
+Vulkan now makes the same three cloud textures on one worker during stage construction. Only CPU generation runs on the worker. The main thread drains its completion before starting the renderer. A failed dispatch falls back to Ae3D's lazy generation. In one paired trace the settings and sky phase fell from 90.3 ms to 0.3 ms with 24.0 ms spent waiting for the remaining bake.
+
+Run `python3 -Bu port-ae3d/tools/profile_startup.py --baseline port-ae3d/build/rally.baseline` with both binaries beside the same assets. Seven alternating launches per version after priming each executable gave the following median milliseconds from main at High. This excludes process loading and cold pipeline compilation.
+
+| Marker | Baseline | Overlapped |
+| --- | ---: | ---: |
+| Scene ready | 95.96 | 117.48 |
+| First update | 417.24 | 343.68 |
+| After two warm-up frames | 483.69 | 410.34 |
+
+Both shaders regenerated and passed SPIR-V validation. All five Vulkan smoke views passed. Views 2–5 matched the baseline byte for byte. Across three runs each, both binaries produced the same two variants of view 1 at tick 360. The native checks and all 18,705 browser samples passed.
+
+The High watchdog lap averaged 60.0 FPS and 240.000 Hz, p99 16.7 ms, worst frame 25.5 ms and maximum drawable wait 6.844 ms. All 70 audio samples reported live playback with zero underruns. The earlier 345 ms hitch remains unresolved.

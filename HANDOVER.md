@@ -2,7 +2,9 @@
 
 27 December 2026 · [Roadmap](PLAN.md) · [Porting method](PORTING_APPROACH.md) · [Dependency gaps](GAPS.md)
 
-**Mac checkpoint** — Rally `8a56ba2`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `f66c4b1a`, aephysics `d6fc4b99` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the display containing most of the window, checked once per second. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
+**Mac checkpoint** — Rally `1de36a3`, macOS 27.4 arm64, Apple M6, Aether 0.1034.0, Ae3D `cc8bfeaf`, aephysics `f3c08656`, ae2d `e421294f` and MoltenVK 1.4.2. All five views passed from a symlink. The Mac defaults to immediate Vulkan presentation paced to the display containing most of the window, checked once per second. The old FIFO path could block for one second retrieving a CAMetalDrawable. Run `swift port-ae3d/tools/check_drawables.swift` to compare them on a Mac desktop. See [measurements and caveats](port-ae3d/PROGRESS.md#mac-drawable-wait).
+
+For [Vulkan startup timings](port-ae3d/PROGRESS.md#vulkan-cloud-startup), run `python3 -Bu port-ae3d/tools/profile_startup.py`. This times warm launches from entry into main through the two graphics warm-up frames. Use `--baseline port-ae3d/build/rally.baseline` only with a comparison binary built against the same engine and shaders.
 
 To inspect the [Vulkan hills and rear glass](port-ae3d/PROGRESS.md#vulkan-forest-and-reflections) from the repo root, run `AE3D_API=vulkan RALLY_QUALITY=2 RALLY_VIEW=3 ./port-ae3d/build/rally`. For the open stretch add `RALLY_HUD=0 RALLY_CAPTURE_TICKS=10100 AE3D_SNAPSHOT=/tmp/ridges.png` before the executable. Nearby tree positions and heights influence the reflections. Branches and cloud bands remain procedural.
 
@@ -30,14 +32,14 @@ uname -m
 command -v ae aetherc glslangValidator
 ae --version
 git -C ../ae3d rev-parse HEAD
-git -C ../ae3d submodule status deps/aephysics
+git -C ../ae3d submodule status deps/aephysics deps/ae2d
 ```
 
 The Debian baseline was Rally `d0e41d0`, Aether 0.1025.0, Ae3D `42be86e1` and aephysics `a60db27`. Record differences before changing dependencies. Use a native Mac toolchain. The Chromebook's temporary compiler path, caches and ignored build outputs will not follow the clone.
 
 ## First playable slice
 
-1. [aether.toml](port-ae3d/aether.toml) resolves Ae3D from the sibling checkout `../ae3d`. If missing, clone `https://github.com/aether-lang-dev/ae3d.git` recursively there. Initialize its aephysics submodule if absent. [build.sh](port-ae3d/build.sh) uses the engine's pinned physics commit without switching an existing submodule checkout. The HUD uses Ae3D directly. AetherUI is unnecessary.
+1. [aether.toml](port-ae3d/aether.toml) resolves Ae3D from the sibling checkout `../ae3d`. If missing, clone `https://github.com/aether-lang-dev/ae3d.git` recursively there. Initialize its aephysics and ae2d submodules if absent. The generator uses `ae3d.quotelit.add_lit` and the surface hook passes through occlusion. These require the updated engine. [build.sh](port-ae3d/build.sh) uses the engine's pinned physics commit without switching an existing submodule checkout. The HUD uses Ae3D directly. AetherUI is unnecessary.
 2. Check the sibling engine's `docs/building.md`. At the tested revision it lists GLFW, MoltenVK and the Vulkan loader for Homebrew, plus the C toolchain, pkg-config, zlib and Vulkan headers. Check Homebrew include and library paths for the actual architecture. Rally also uses glslangValidator, optional spirv-val and Python 3 with NumPy and Pillow with WebP support for asset conversion. Node is optional for the browser oracle.
 3. From the Mac desktop, confirm the backend independently, then build the game. Check the backend reported at launch.
 
