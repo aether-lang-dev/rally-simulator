@@ -1,3 +1,4 @@
+import firstlaunch
 import std.worker
 import std.os
 import std.path
@@ -103,6 +104,7 @@ struct Rally {
     profile: bool
     launched: float
     swaps: int
+    prepareView: int
     lapTest: int
     captureTicks: int
     benchmark: bool
@@ -244,6 +246,12 @@ update(state: ptr, go: *GameObject, delta: float) {
             r.sim.car.x = r.sim.car.x-r.track.tz[0]*4.6
             r.sim.car.z = r.sim.car.z+r.track.tx[0]*4.6
         }
+    }
+    // Force each camera's pipelines, including the cockpit screen pass,
+    // once before the hidden installer run hands the cache to Ae3D.
+    if r.prepareView > 0 && r.prepareView <= 5 {
+        r.view = r.prepareView
+        r.prepareView = r.prepareView+1
     }
     r.previous = now
     if !r.paused && !r.benchmark && r.view != 4 { detail.measure(&r.quality,elapsed) }
@@ -572,25 +580,23 @@ main() {
     if executable == null { println("Cannot resolve Rally executable path") exit(1) }
     problem = os.chdir(path.dirname(executable))
     if problem != "" { println(problem) exit(1) }
+    preparing = os.args_count() > 1 && os.args_get(1) == "--prepare-vulkan"
+    if preparing { firstlaunch.prepare() }
     if os.getenv("AE3D_API") == null {
         if os.platform() == "darwin" { os.setenv("AE3D_API","vulkan") }
         else { os.setenv("AE3D_API","opengl") }
     }
-    // The executable starts in the asset directory, without the nested
-    // build directory that would normally enable ae3d's OBJ parse cache.
-    if os.getenv("AE3D_MESH_CACHE") == null {
-        os.setenv("AE3D_MESH_CACHE","cache/meshes")
-    }
+    cache = ""
     if core.text(os.getenv("AE3D_API")) == "vulkan" {
-        // Ae3D otherwise uses argv[0] after our chdir. Relative launches
-        // would look in build/build, and symlinks beside the launcher.
-        if os.getenv("AE3D_PIPELINE_CACHE") == null {
-            os.setenv("AE3D_PIPELINE_CACHE","ae3d_pipelines.cache")
-        }
+        cache = firstlaunch.cache_path()
         // If dispatch fails the renderer still bakes lazily as usual.
         cloudsPending = worker.run(|| { return prepare_clouds() }, |result: @keep ptr| { cloudsPending = false })
     }
+    if os.getenv("AE3D_MESH_CACHE") == null { os.setenv("AE3D_MESH_CACHE","cache/meshes") }
     e = engine.new()
+    if os.platform() == "darwin" && cache != "" && !firstlaunch.cached(cache) && core.env_int("AE3D_HIDDEN",0) == 0 {
+        engine.on_loading(e,firstlaunch.screen,e as ptr)
+    }
     // On MoltenVK a visibility change can block FIFO nextDrawable for
     // a second, even with a frame cap. Keep display pacing in Ae3D.
     if os.platform() == "darwin" && core.text(os.getenv("AE3D_API")) == "vulkan" && os.getenv("AE3D_PRESENT") == null {
@@ -610,6 +616,7 @@ main() {
     engine.set_shadows(e,false)
     engine.set_exposure(e,0.22)
     r = Rally { auto_drive: true, view: core.env_int("RALLY_VIEW",3) }
+    if preparing { r.prepareView = 1 }
     r.quality.level = core.env_int("RALLY_QUALITY",2)
     if r.quality.level < 0 || r.quality.level > 4 { r.quality.level = 2 }
     r.quality.applied = -1
@@ -1060,7 +1067,8 @@ main() {
     }
     if r.profile { println("startup cloud_wait_ms ${(platform.time()-waiting)*1000.0}") }
     if r.profile { println("startup scene_ms ${(platform.time()-launched)*1000.0}") }
-    engine.run(e)
+    ran = engine.run(e)
+    if r.profile { println("startup loading_frames ${firstlaunch.draw_count()}") }
     if r.display.id != 0 { engine.texture_free(e,r.display.id) }
     exterior.release(&r.outsideLight,e)
     engine.free(e)
@@ -1075,4 +1083,11 @@ main() {
     scenery.release(r.grove)
     list.free(r.ridges)
     list.free(r.roads)
+    if preparing {
+        if !ran || r.prepareView <= 5 || !firstlaunch.cached(cache) {
+            println("Vulkan cache preparation failed")
+            exit(1)
+        }
+        println("Prepared Vulkan cache ${cache}")
+    }
 }

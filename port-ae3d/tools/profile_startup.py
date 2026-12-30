@@ -19,9 +19,8 @@ def measure(game, cache=None, prime=False):
     env.update(AE3D_API="vulkan", AE3D_START_TIMES="1", RALLY_PROFILE="1",
                RALLY_BENCH="0", RALLY_LAP_TEST="0", AE3D_FRAMES="8",
                RALLY_QUALITY="2", RALLY_VIEW="3")
-    if prime:
-        env.update(AE3D_HIDDEN="1", AE3D_AUDIO="0", AE3D_FRAMES="3")
-    output = subprocess.check_output([game], env=env, text=True,
+    command = [game, "--prepare-vulkan"] if prime else [game]
+    output = subprocess.check_output(command, env=env, text=True,
                                      stderr=subprocess.STDOUT, timeout=30)
     if cache is not None and not (cache.is_file() and cache.stat().st_size > 32):
         raise RuntimeError(f"No Vulkan cache written to {cache}\n{output}")
@@ -52,9 +51,8 @@ def main():
         parser.error("--runs must be positive")
     games = [BUILD / "rally"]
     if args.prime:
-        cache = BUILD / "ae3d_pipelines.cache"
-        measure(games[0], cache, prime=True)
-        print(f"Prepared local Vulkan cache ({cache.stat().st_size} bytes)")
+        measure(games[0], prime=True)
+        print("Prepared local Vulkan cache")
         return
     if args.pipelines:
         samples = {"empty": [], "primed": []}
