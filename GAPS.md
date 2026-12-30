@@ -2,7 +2,7 @@
 
 Tested on Linux with Aether 0.1025.0, Ae3D `42be86e1` and pinned aephysics `a60db27`. The port uses `ae3d.hud` directly and has no AetherUI dependency. The Vulkan and virgl measurements below are historical.
 
-Ae3D derives the Vulkan cache path from argv[0]. Rally changes to the resolved executable directory first and sets a relative cache filename there unless overridden. This avoids a second cache under build/build or beside a symlink.
+Ae3D derives the Vulkan cache path from argv[0]. Rally uses the player’s Library/Caches/RallySimulator on macOS and a filename relative to the resolved executable directory elsewhere unless overridden. This avoids a second cache under build/build or beside a symlink.
 
 At Ae3D `cc8bfeaf`, the shader generator needs `ae3d.quotelit` and the surface hook needs the occlusion field. The Vulkan startup worker keeps all three cloud bakes serial because the engine shares scratch storage across them.
 
