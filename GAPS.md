@@ -34,3 +34,5 @@ See the [roadmap](PLAN.md) for game work and the [Mac handover](HANDOVER.md) for
 ## Ae3D OpenGL quality
 
 - **Supersampling.** `renderer_set_render_scale` in `ae3d/gl/module.ae` clamps the scale to 0.25–1.0. The port uses 65% and 85% on Low and Medium. High through Maximum use native resolution and scale other effects, including vegetation range and rain density.
+
+The Mac bundle sets AETHER_VULKAN_LOADER and VK_DRIVER_FILES to paths inside the app. AE3D_CLUSTER_CACHE belongs in the user cache as well. Its executable-relative default adds files to the sealed MacOS directory and invalidates code signing.

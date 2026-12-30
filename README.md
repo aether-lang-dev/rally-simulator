@@ -36,6 +36,21 @@ On macOS the game requests immediate presentation, paced to the primary display 
 
 The profile shows rendered frames per second and simulation ticks per second separately. Run `python3 port-ae3d/tools/profile_lap.py` for a mixed-camera lap and grass recovery with frame percentiles and RSS. Vulkan can leave the dashboard and parts of the car black on software Mesa. See [the porting guide](PORTING_APPROACH.md), [progress](port-ae3d/PROGRESS.md) and [dependency gaps](GAPS.md).
 
+### Apple Silicon app
+
+Unzip `Rally-Simulator-macOS-arm64.zip` and open **Rally Simulator.app**. The local build targets Apple Silicon and requires macOS 27.4 or later. Allow several seconds for Vulkan to prepare the first drive. The car starts on autopilot. Press WASD or an arrow key to drive, C to switch cameras and H for help.
+
+The bundle contains GLFW, the Vulkan loader, MoltenVK, game assets and licenses. It is ad-hoc signed for local testing. Apple has not notarized it, so macOS may block a downloaded copy.
+
+To package from source on Apple Silicon, follow [Mac build setup](HANDOVER.md#first-playable-slice), use the Python environment with Pillow, and run
+
+```sh
+./port-ae3d/package-mac.sh
+python3 -B port-ae3d/tools/check_mac_package.py
+```
+
+Use `./port-ae3d/package-mac.sh --from-build` to reuse a current native build. The script needs Homebrew's glfw, vulkan-loader and molten-vk packages and Apple developer tools. It writes the app and ZIP to `port-ae3d/build/dist/` and derives the minimum system version from the executable and libraries. The test extracts the ZIP, checks each camera and the loaded libraries, launches through macOS Launch Services and verifies the signature after play.
+
 ### Debian amd64 packages
 
 [Player instructions](port-ae3d/PLAY.md) cover the two native distributions. The archive extracts into `rally-simulator/`. Launch its `rally` executable from any working directory. The Debian package installs a games menu entry and `/usr/games/rally-simulator`.
