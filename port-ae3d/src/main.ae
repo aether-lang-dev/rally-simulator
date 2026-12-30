@@ -1,3 +1,4 @@
+import std.worker
 import std.os
 import std.path
 @source("executable.c")
@@ -553,6 +554,18 @@ update(state: ptr, go: *GameObject, delta: float) {
 
 extern rally_executable() -> string
 
+// The three CPU bakes share scratch storage in ae3d.cloudnoise. Run them
+// serially on one worker, overlapping the independent stage and car setup.
+// Only the main thread touches this flag, including the completion callback.
+var cloudsPending: bool = false
+extern usleep(micros: int) -> int
+
+prepare_clouds() -> ptr {
+    _shape = core.cloud_shape_bytes()
+    _weather = core.cloud_weather_bytes()
+    return core.cloud_detail_bytes()
+}
+
 main() {
     launched = platform.time()
     executable = rally_executable()
@@ -567,6 +580,10 @@ main() {
     // build directory that would normally enable ae3d's OBJ parse cache.
     if os.getenv("AE3D_MESH_CACHE") == null {
         os.setenv("AE3D_MESH_CACHE","cache/meshes")
+    }
+    if core.text(os.getenv("AE3D_API")) == "vulkan" {
+        // If dispatch fails the renderer still bakes lazily as usual.
+        cloudsPending = worker.run(|| { return prepare_clouds() }, |result: @keep ptr| { cloudsPending = false })
     }
     e = engine.new()
     // On MoltenVK a visibility change can block FIFO nextDrawable for
@@ -1029,6 +1046,14 @@ main() {
     input.bind_key(keys,"pause",platform.KEY_ENTER)
     for i in 1..6 { input.bind_key(keys,"view${i}",platform.KEY_0+i) }
     engine.script(engine.object(e,"Stage",null),"Drive",&r,start,update)
+    // Finish before Vulkan can read the CPU buffers. worker.wait would
+    // also wait for the engine's long-lived texture decoder threads.
+    waiting = platform.time()
+    while cloudsPending {
+        worker.drain(0)
+        if cloudsPending { _slept = usleep(250) }
+    }
+    if r.profile { println("startup cloud_wait_ms ${(platform.time()-waiting)*1000.0}") }
     if r.profile { println("startup scene_ms ${(platform.time()-launched)*1000.0}") }
     engine.run(e)
     if r.display.id != 0 { engine.texture_free(e,r.display.id) }
