@@ -8,7 +8,7 @@ There are two playable versions in this repository. The original runs in the bro
 | --- | --- |
 | ![Three.js chase camera approaching a wet right-hand bend](port-ae3d/visual/browser-3-5760.png) | ![Native Vulkan chase camera approaching the same bend](port-ae3d/visual/vulkan-3-5760.png) |
 
-Both shots are 24 seconds into the same autopilot run. The car is doing 87.7 km/h at tick 5,760. Compare the light on the wet road, the distant treeline and the spray behind the rear wheels. [Compare all five views with the OpenGL port](port-ae3d/visual/README.md) · [Watch the original drive](media/drive.mp4)
+Both shots are 24 seconds into the same autopilot run. One day and one night, though. The car is doing 87.7 km/h at tick 5,760. Compare the light on the wet road, the distant treeline and the spray behind the rear wheels. [Compare all five views with the OpenGL port](port-ae3d/visual/README.md) · [Watch the original drive](media/drive.mp4)
 
 ## Play
 
