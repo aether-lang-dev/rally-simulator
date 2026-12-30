@@ -28,14 +28,22 @@ prepare() {
 cache_path() -> string {
     target = "ae3d_pipelines.cache"
     if os.platform() == "darwin" {
+        // A signed app cannot accept generated files next to its binary.
+        target = "0"
         home = core.text(os.getenv("HOME"))
         if home != "" {
             folder = path.join(home,"Library/Caches/RallySimulator")
             if fs.mkdir_p(folder) == "" {
-                target = path.join(folder,target)
+                target = path.join(folder,"ae3d_pipelines.cache")
+                if os.getenv("AE3D_CLUSTER_CACHE") == null { os.setenv("AE3D_CLUSTER_CACHE",path.join(folder,"clusters")) }
                 if os.getenv("AE3D_MESH_CACHE") == null { os.setenv("AE3D_MESH_CACHE",path.join(folder,"meshes")) }
                 if os.getenv("AE3D_FONT_CACHE") == null { os.setenv("AE3D_FONT_CACHE",path.join(folder,"fonts")) }
             }
+        }
+        if string.equals(target,"0") == 1 {
+            if os.getenv("AE3D_CLUSTER_CACHE") == null { os.setenv("AE3D_CLUSTER_CACHE","0") }
+            if os.getenv("AE3D_MESH_CACHE") == null { os.setenv("AE3D_MESH_CACHE","off") }
+            if os.getenv("AE3D_FONT_CACHE") == null { os.setenv("AE3D_FONT_CACHE","off") }
         }
     }
     if os.getenv("AE3D_PIPELINE_CACHE") == null { os.setenv("AE3D_PIPELINE_CACHE",target) }

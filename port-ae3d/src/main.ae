@@ -2,6 +2,7 @@ import firstlaunch
 import std.worker
 import std.os
 import std.path
+import std.fs
 @source("executable.c")
 import stage
 import drive
@@ -578,7 +579,19 @@ main() {
     launched = platform.time()
     executable = rally_executable()
     if executable == null { println("Cannot resolve Rally executable path") exit(1) }
-    problem = os.chdir(path.dirname(executable))
+    assets = path.dirname(executable)
+    if os.platform() == "darwin" {
+        contents = path.dirname(assets)
+        resources = path.join(contents,"Resources")
+        manifest = path.join(resources,"vulkan/icd.d/MoltenVK_icd.json")
+        if assets == path.join(contents,"MacOS") && fs.exists(manifest) == 1 {
+            assets = resources
+            // Use the signed libraries even when launched outside Finder.
+            os.setenv("AETHER_VULKAN_LOADER",path.join(contents,"Frameworks/libvulkan.1.dylib"))
+            os.setenv("VK_DRIVER_FILES",manifest)
+        }
+    }
+    problem = os.chdir(assets)
     if problem != "" { println(problem) exit(1) }
     preparing = os.args_count() > 1 && os.args_get(1) == "--prepare-vulkan"
     if preparing { firstlaunch.prepare() }
